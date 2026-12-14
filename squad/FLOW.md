@@ -1,6 +1,6 @@
 # The {{product}} squad
 
-Every role is an **Orca bot** running on the squad's server. The whole state of a topic lives in
+Every role is an **Orca bot** running in the squad's WSL2 distro. The whole state of a topic lives in
 the **labels of its GitHub issue** (`{{repo}}`). Each bot watches "its" label through a scheduled
 automation with a `gh` precheck, so it only wakes up when there is work.
 

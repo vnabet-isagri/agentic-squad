@@ -133,12 +133,12 @@ def flow():
 
 
 def where():
-    s = Svg("where", 720, 360, "Where it runs: Orca on your computer, the squad on your server, "
-            "linked by Tailscale; the server works on your GitHub repo with a token for that repo only")
+    s = Svg("where", 720, 360, "Where it runs: Orca on your computer, the squad in a WSL2 distro on the same computer, "
+            "linked through 127.0.0.1; the distro works on your GitHub repo with a token for that repo only")
     s.panel(30, 30, 190, 230, "Your computer")
     s.box(50, 80, 150, 62, "Orca", "you answer here")
-    s.box(50, 170, 150, 62, "Tailscale", "your private network")
-    s.panel(265, 30, 230, 300, "Your server")
+    s.box(50, 170, 150, 62, "127.0.0.1", "this computer only")
+    s.panel(265, 30, 230, 300, "WSL2 distro")
     s.box(285, 80, 190, 62, "Orca, headless", "runs the squad")
     s.box(285, 165, 190, 62, "10 bots", "one role each")
     s.box(285, 250, 190, 62, "Claude Code", "does the work")
@@ -147,11 +147,11 @@ def where():
     s.box(555, 165, 120, 62, "Pull", "requests")
     s.box(555, 250, 120, 62, "factory-guard", "CI check")
     s.arrow("M204 111 H281", both=True)
-    s.label(242, 95, "private", 12.5, MUTED, 600, anchor="middle")
+    s.label(242, 95, "local", 12.5, MUTED, 600, anchor="middle")
     s.arrow("M479 196 H551", both=True)
     s.label(515, 180, "1 repo", 12.5, MUTED, 600, anchor="middle")
-    s.text(125, 298, "Nothing on the server", 13.5, 500, MUTED)
-    s.text(125, 317, "is open to the internet", 13.5, 500, MUTED)
+    s.text(125, 298, "Nothing in the distro", 13.5, 500, MUTED)
+    s.text(125, 317, "is open to the network", 13.5, 500, MUTED)
     s.write()
 
 
@@ -193,7 +193,7 @@ def sync():
     s.box(285, 132, 130, 66, "foreman", "on “sync”")
     s.arrow("M249 95 C272 95, 272 150, 281 158")
     s.arrow("M249 238 C272 238, 272 180, 281 172")
-    s.panel(455, 30, 235, 270, "On the server")
+    s.panel(455, 30, 235, 270, "In the distro")
     for i, t in enumerate(["each bot's instructions", "labels on GitHub", "scheduled automations", "your policy, filled in"]):
         s.box(470, 54 + 24 + i * 52, 205, 40, t, size=14.5)
     s.arrow("M419 165 H451")
@@ -202,9 +202,9 @@ def sync():
 
 def install():
     s = Svg("install", 720, 300, "The install, in eight steps: you answer questions, merge the profile, "
-            "approve the server, sign in, create the foreman and accept the bots; the skill does the rest")
+            "choose the distro, sign in, create the foreman and accept the bots; the skill does the rest")
     steps = [("Questions", "you answer", True), ("Profile", "you merge the PR", True),
-             ("Server", "you approve it", True), ("Pairing", "automatic", False),
+             ("Distro", "you choose it", True), ("Pairing", "automatic", False),
              ("Accounts", "you sign in", True), ("The kit", "automatic", False),
              ("Foreman", "you create it", True), ("The squad", "you accept 9 bots", True)]
     xs = [90, 270, 450, 630]

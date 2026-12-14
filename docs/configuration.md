@@ -21,14 +21,14 @@ bots' instructions again from the kit and your files, and updates the automation
 | `owner` | How the bots address you. |
 | `language` | The language your bots write in: issues, comments, release notes, and their messages in Orca. Commits, branches and code stay in English. |
 | `timezone` | For the automation schedules. |
-| `bot_prefix` | Optional. Several squads on one server? With `shop`, the bots are `shop-foreman`, `shop-po`, `shop-dev`… |
+| `bot_prefix` | Optional. Several squads in one distro? With `shop`, the bots are `shop-foreman`, `shop-po`, `shop-dev`… |
 | `large_diff_lines` | Optional, 1000 by default. A PR whose diff is bigger than this, generated files and lockfiles aside, waits for your decision before release. |
 | `agent`, `model` | The agent CLI and the model every bot and worker runs. |
 | `paths.specs`, `paths.tests` | Where specs and tests live. Each has one owner: only the spec bot writes specs, only the tests bot writes tests. |
 | `paths.protected` | Paths no bot ever edits. The CI workflows and `.factory/` itself are protected by default. |
 | `commands` | `install`, `check`, `test`, `build`, run from the repo root. `test` is required; leave the others empty if you have none. |
 | `test_framework` | Named in the tests bot's instructions. |
-| `toolchain.node` | Installs this Node.js major version on the server. |
+| `toolchain.node` | Installs this Node.js major version in the distro. |
 | `release` | The release branch, the merge method, what a release deploys and the URL to check after it. |
 | `support_label` | The label of user feedback issues, triaged by the discovery bot. |
 
