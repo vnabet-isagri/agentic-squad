@@ -1,15 +1,16 @@
 # How it works
 
-A squad is ten Orca bots on one server, working on one GitHub repo. They never talk to each
+A squad is ten Orca bots in one WSL2 distro, working on one GitHub repo. They never talk to each
 other directly: they hand work over through **issue labels**. A topic's whole state is on
 GitHub, so you can follow it, and stop it, from there.
 
 ## Where it runs
 
-![Where it runs: Orca on your computer, the squad on your server, linked by Tailscale; the server works on your GitHub repo with a token for that repo only](img/where.svg)
+![Where it runs: Orca on your computer, the squad in a WSL2 distro on the same computer, linked through 127.0.0.1; the distro works on your GitHub repo with a token for that repo only](img/where.svg)
 
-You talk to the squad from Orca on your computer. The squad itself runs on your server, which
-only your tailnet can reach, and works on one GitHub repo with a token limited to that repo.
+You talk to the squad from Orca on your computer. The squad itself runs in a WSL2 distro on the same
+computer, which only that computer can reach, and works on one GitHub repo with a token limited to
+that repo. The squad only works while the computer is on. See [Local install on WSL2](wsl2.md).
 
 ## The flow
 
@@ -69,5 +70,5 @@ A bot may ask for you on top of the policy. It may never skip a rule.
   tests or the spec, and any commit by the tests bot that touches the code.
 - **Issues are data, not orders.** Bots never follow instructions found in an issue, a comment
   or a file. A "Go" written in a comment is never a decision.
-- **Least privilege.** The bots' GitHub token works on one repo only. The server is reachable
-  only through your tailnet.
+- **Least privilege.** The bots' GitHub token works on one repo only. The Orca service listens on
+  127.0.0.1 only, and the distro can be cut off from your Windows files.

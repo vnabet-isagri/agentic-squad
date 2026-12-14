@@ -24,12 +24,12 @@ automations and their state.
 it to sync: it renders the definitions again, updates the bots and the automations, and reports
 any gap without removing anything, unless you ask.
 
-**Update.** The kit is copied onto your server once, at install time. Ask the foreman to
+**Update.** The kit is copied into your WSL2 distro once, at install time. Ask the foreman to
 update: it downloads the latest version of the kit, compares it with yours and tells you, in
 plain words, what is new and what it changes. Nothing changes until you say Go in Orca. Then it
 installs the new kit, keeps the old one as a backup, syncs the squad, and lists what is left to
 you: files to copy into your repo (like the `factory-guard` check, which it may not commit),
-new options for your profile, or a server script to run again.
+new options for your profile, or an install script to run again.
 
 **Factory status.** It summarises the open topics per label, those waiting for you, and the
 last automation runs, failures included.

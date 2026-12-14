@@ -4,11 +4,11 @@ export const TAGLINE = 'A software factory that knows when to stop';
 export const DESCRIPTION =
   'agentic-squad is an open source kit that turns a GitHub repo into a night shift of AI agents: ' +
   'they find the problems, write the spec, the tests and the code, and ship, and stop for a human ' +
-  'when a decision is theirs. Built on Orca, Claude Code and Tailscale, on your own server.';
+  'when a decision is theirs. Built on Orca and Claude Code, on your own computer.';
 // For search results (about 160 characters at most).
 export const SUMMARY =
   'An open source kit that turns your GitHub repo into a night shift of AI agents, ' +
-  'with a human at the right moments. Built on Orca, Claude Code and Tailscale.';
+  'with a human at the right moments. Built on Orca and Claude Code.';
 export const AUTHOR = { name: 'YoanDev', url: 'https://yoandev.co' };
 export const REPO_URL = 'https://github.com/yoanbernabeu/agentic-squad';
 export const BRANCH = 'main';
@@ -23,6 +23,7 @@ export const DOCS = [
   ...['discovery', 'po', 'spec', 'spec-review', 'gatekeeper', 'tests', 'dev', 'review', 'release', 'foreman']
     .map((bot) => ({ slug: `bots/${bot}`, title: bot, group: 'Squad', parent: 'squad', bot })),
   { slug: 'configuration', title: 'Configuration', group: 'Use' },
+  { slug: 'wsl2', title: 'Local install on WSL2', group: 'Use' },
   { slug: 'manual-setup', title: 'Manual setup', group: 'Use' },
   { slug: 'squad-board', title: 'Squad board', group: 'Use' },
   { slug: 'troubleshooting', title: 'Troubleshooting', group: 'Use' },

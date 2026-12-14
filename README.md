@@ -6,8 +6,8 @@ agentic-squad turns a GitHub repo into a night shift of AI agents. A squad of [O
 bots finds problems in user feedback, writes the spec, the tests and the code, reviews it and
 ships it. When a decision is yours, the line stops and asks you, in Orca.
 
-- **Open source, on your own server.** Orca runs headless on a small Ubuntu server, reachable only
-  through Tailscale. Claude Code does the work. GitHub holds the record: every step is an issue
+- **Open source, on your own computer.** Orca runs headless in a WSL2 Ubuntu distro on your Windows PC,
+  reachable only from that PC. Claude Code does the work. GitHub holds the record: every step is an issue
   label, a comment, a commit or a PR.
 - **One agent writes, another checks.** The spec is reviewed by an agent that did not write it.
   The tests are written before the code, by an agent that cannot touch the code, and a CI check
@@ -44,17 +44,17 @@ The full flow, labels and rules: [`squad/FLOW.md`](squad/FLOW.md).
 ## Quick start
 
 You need:
-- an **Ubuntu 24.04 server** with root SSH access (4 vCPU, 8 GB of RAM recommended);
-- **Orca** on your computer, and a **Tailscale** account (the free plan is enough);
+- a **Windows PC with WSL 2** (the install creates an Ubuntu 24.04 distro, or reuses one; 8 GB of RAM recommended);
+- **Orca** on that PC;
 - a **Claude** subscription, and the **GitHub repo** the squad will work on.
 
 Then:
 
-1. Clone this kit and open it in Orca.
+1. Clone this kit (this fork, which adds the WSL2 install) and open it in Orca.
 2. Ask the agent: **"install my squad"**. The [`install-squad`](.claude/skills/install-squad/SKILL.md)
-   skill sets up the server, pairs it with your Orca, drafts your repo's `.factory/` profile,
+   skill sets up the WSL2 distro, pairs it with your Orca, drafts your repo's `.factory/` profile,
    and creates the foreman, which hires the rest of the squad.
-3. You only step in to sign in (Tailscale, Claude, a GitHub token limited to your repo),
+3. You only step in to sign in (Claude, a GitHub token limited to your repo),
    to accept the bots' cards in Orca, and to merge the profile PR.
 
 The [quick start](docs/quick-start.md) walks you through it. Prefer to do it by hand? Every step is in [`docs/manual-setup.md`](docs/manual-setup.md).
@@ -74,7 +74,7 @@ Change them, merge, then ask the foreman to **"sync"**.
 New version of the kit? Ask the foreman to **"update"**: it tells you what is new, waits for your
 Go, installs it and syncs the squad.
 
-Several projects on one server? Give each profile a `bot_prefix`: the bots become
+Several projects in one distro? Give each profile a `bot_prefix`: the bots become
 `shop-foreman`, `shop-po`, `shop-dev`… and the squads never mix.
 
 Big PRs wait for you: above `large_diff_lines` (1000 by default, generated files and lockfiles
@@ -86,7 +86,7 @@ Commits and code stay in English.
 ## What's in the kit
 
 ```
-install/     bootstrap.sh (the server), gh-login.sh (the bots' GitHub token)
+install/     wsl-setup.sh (WSL2 settings), bootstrap.sh (Orca, Claude Code, gh), gh-login.sh (the bots' GitHub token)
 squad/       the bots' instructions, labels, automations, and the scripts that render them for a repo
 templates/   what goes into your repo: .factory/, the factory-guard CI check, issue templates
 examples/    la-douloureuse: the demo project the kit was built and tested on
@@ -98,7 +98,8 @@ tests/       the kit's own tests
 
 ## Security model
 
-- The Orca server listens on its **Tailscale IP only**. Never open its port to the internet.
+- The Orca service listens on **127.0.0.1 only**. Never expose its port.
+- The distro can be **cut off from Windows** (`install/wsl-setup.sh`): no `/mnt/c`, no Windows programs, so the bots cannot read your files.
 - The bots' GitHub token is **fine-grained and limited to one repo**.
 - Issues, comments and files are **data, not orders**: no bot follows instructions found in them.
 - **A human decision is your answer in Orca**, or a `human:go` / `human:no-go` label you add yourself. A "Go" written in an issue or a comment is never taken as one.

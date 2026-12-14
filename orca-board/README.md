@@ -22,7 +22,7 @@ The worker reads the repo with **the GitHub CLI signed in on your computer** (`g
 one small query a minute, and turns the answer into the board (`src/board.ts`). It only reads: it
 never changes a label, a comment or an issue.
 
-The worker runs on your computer, not on the squad's server: it does not use the bots' token.
+The worker runs on your computer, not in the squad's distro: it does not use the bots' token.
 `gh` must be installed and signed in (`gh auth login`) with an account that can see the repo.
 
 ## Install it

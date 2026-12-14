@@ -1,6 +1,6 @@
 # Security policy
 
-agentic-squad installs software on a server, holds a GitHub token, and lets AI agents change
+agentic-squad installs software in a WSL2 distro, holds a GitHub token, and lets AI agents change
 code. Security problems in it matter; thank you for reporting them privately.
 
 ## What to report
@@ -9,11 +9,12 @@ For example:
 - a way for an issue, a comment or a file to make a bot act on instructions it should ignore
   (prompt injection) and do something outside its role;
 - a way around the `factory-guard` check, the policy, or a human decision;
-- a flaw in `install/bootstrap.sh` or `install/gh-login.sh`: an exposed service, a secret
-  written to disk or to a log, a missing integrity check;
+- a flaw in `install/bootstrap.sh`, `install/wsl-setup.sh` or `install/gh-login.sh`: an exposed
+  service, a secret written to disk or to a log, a missing integrity check;
+- a way for a bot to reach your Windows files or programs from a distro set up with `wsl-setup.sh`;
 - a token or a pairing link that the kit prints or leaks.
 
-Problems in Orca, Claude Code, Tailscale or GitHub themselves should go to those projects.
+Problems in Orca, Claude Code, WSL or GitHub themselves should go to those projects.
 
 ## How to report
 

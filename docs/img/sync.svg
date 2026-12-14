@@ -16,11 +16,11 @@
 <rect x="288" y="136" width="130" height="66" rx="8" fill="#C9A97A"/>
 <rect x="285" y="132" width="130" height="66" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
 <text x="350.0" y="162.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">foreman</text>
-<text x="350.0" y="181.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">on â€œsyncâ€</text>
+<text x="350.0" y="181.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">on “sync”</text>
 <path d="M249 95 C272 95, 272 150, 281 158" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#sync-arr)"/>
 <path d="M249 238 C272 238, 272 180, 281 172" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#sync-arr)"/>
 <rect x="455" y="30" width="235" height="270" rx="10" fill="#F1E8D6" stroke="#CDBFA6" stroke-width="1.5"/>
-<text x="471" y="59" font-size="16" font-weight="750" fill="#3A2A1C" text-anchor="start" style="font-stretch:112%">On the server</text>
+<text x="471" y="59" font-size="16" font-weight="750" fill="#3A2A1C" text-anchor="start" style="font-stretch:112%">In the distro</text>
 <rect x="473" y="82" width="205" height="40" rx="8" fill="#C9A97A"/>
 <rect x="470" y="78" width="205" height="40" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
 <text x="572.5" y="104.0" font-size="14.5" font-weight="700" fill="#1E2430" text-anchor="middle" style="font-stretch:106%">each bot's instructions</text>

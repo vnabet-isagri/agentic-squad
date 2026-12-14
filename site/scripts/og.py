@@ -110,7 +110,7 @@ def card(title, sub, out, with_factory, label="agentic-squad", size=76, width=70
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     card("A software factory that knows when to stop.",
-         "Open source. Orca, Claude Code, Tailscale, GitHub.", OUT / "home.jpg", True)
+         "Open source. Orca, Claude Code, WSL2, GitHub.", OUT / "home.jpg", True)
     for md in sorted(DOCS.glob("*.md")):
         title = re.search(r"^#\s+(.+)$", md.read_text(), re.M).group(1).strip()
         card(title, "Docs", OUT / f"{md.stem}.jpg", False, size=96, width=1000)
