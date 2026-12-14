@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
-# Prepare an Ubuntu 24.04 server to run Orca headless for an agentic squad.
+# Prepare an Ubuntu 24.04 system (a WSL2 distro) to run Orca headless for an agentic squad.
+# The Orca service listens on 127.0.0.1 only: nothing is exposed on the network.
 # Idempotent: run it as many times as you like.
 #
-# Usage (as root on the server):
-#   bash bootstrap.sh                                  # prints a Tailscale login link, then stops
-#   bash bootstrap.sh                                  # run again once the server joined your tailnet
-#   TS_AUTHKEY=tskey-... bash bootstrap.sh             # or join the tailnet without the link
+# Usage (as root, inside the WSL2 distro):
+#   bash bootstrap.sh
 #
 # Options (environment variables):
 #   SQUAD_MODEL   default model for every agent        (default: claude-opus-5-5)
 #   NODE_MAJOR    install this Node.js major version   (default: none)
 #   EXTRA_APT     extra apt packages for your stack    (default: none)
-#   TS_HOSTNAME   the server's name in your tailnet    (default: agentic-squad)
 set -euo pipefail
 
 ORCA_VERSION="1.4.308"
@@ -19,14 +17,20 @@ ORCA_SHA256_X64="c26a4e9a168b1d57b18cf6de91e39fe30b6225bca68c266c59e4e8e6e48e55a
 ORCA_SHA256_ARM64="81a13ab80d1de43b91ccc1bb713c7da0c431f8d058603a1eb78ebb6e870a23b2"
 ORCA_USER="orca"
 ORCA_PORT="6768"
+ORCA_BIND="127.0.0.1"
 SQUAD_MODEL="${SQUAD_MODEL:-claude-opus-5-5}"
 NODE_MAJOR="${NODE_MAJOR:-}"
 EXTRA_APT="${EXTRA_APT:-}"
-TS_HOSTNAME="${TS_HOSTNAME:-agentic-squad}"
 
 log() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 
 [ "$(id -u)" -eq 0 ] || { echo "Run me as root." >&2; exit 1; }
+# The Orca service is a systemd user service: without systemd, nothing below would work.
+[ -d /run/systemd/system ] || {
+  echo "systemd is not running. In WSL2, add this to /etc/wsl.conf, then run 'wsl --terminate <distro>':" >&2
+  printf '  [boot]\n  systemd=true\n' >&2
+  exit 1
+}
 export DEBIAN_FRONTEND=noninteractive
 
 # --- 1. System packages ------------------------------------------------------
@@ -106,37 +110,16 @@ fi
 sudo -u "$ORCA_USER" -H env SQUAD_MODEL="$SQUAD_MODEL" bash -c \
   'mkdir -p "$HOME/.claude"; f="$HOME/.claude/settings.json"; [ -f "$f" ] || echo "{}" > "$f"; tmp=$(mktemp) && jq --arg m "$SQUAD_MODEL" ".model = \$m" "$f" > "$tmp" && mv "$tmp" "$f"'
 
-# --- 7. Tailscale ------------------------------------------------------------
-if ! command -v tailscale >/dev/null; then
-  log "Tailscale"
-  curl -fsSL https://tailscale.com/install.sh | sh >/dev/null
-fi
-systemctl enable --now tailscaled >/dev/null 2>&1 || true
-ts_ip="$(tailscale ip -4 2>/dev/null || true)"
-if [ -z "$ts_ip" ]; then
-  log "Joining your tailnet"
-  if [ -n "${TS_AUTHKEY:-}" ]; then
-    tailscale up --authkey="$TS_AUTHKEY" --hostname="$TS_HOSTNAME"
-  else
-    timeout 15 tailscale up --hostname="$TS_HOSTNAME" 2>&1 || true
-    echo
-    echo "👉 Open the link above to add this server to your tailnet, then run this script again."
-    exit 0
-  fi
-  ts_ip="$(tailscale ip -4)"
-fi
-echo "Tailscale: $TS_HOSTNAME = $ts_ip"
-
-# --- 8. Orca service (listens on the Tailscale IP only) ----------------------
-log "Orca service on $ts_ip:$ORCA_PORT"
-as_orca "orca-ide serve service install --port $ORCA_PORT --bind $ts_ip --pairing-address $ts_ip --command /opt/orca-server/bin/orca-ide"
+# --- 7. Orca service (listens on 127.0.0.1 only) -----------------------------
+log "Orca service on $ORCA_BIND:$ORCA_PORT"
+as_orca "orca-ide serve service install --port $ORCA_PORT --bind $ORCA_BIND --pairing-address $ORCA_BIND --command /opt/orca-server/bin/orca-ide"
 for _ in $(seq 1 30); do as_orca 'orca-ide status' >/dev/null 2>&1 && break; sleep 2; done
 as_orca 'orca-ide serve service status; orca-ide status' || true
 
 log "Done"
 cat <<MSG
-Server ready on $ts_ip. Still to do, as the $ORCA_USER user (the install-squad skill walks you through it):
+Orca is ready on $ORCA_BIND:$ORCA_PORT. Still to do, as the $ORCA_USER user (the install-squad skill walks you through it):
   - Claude account:  sudo -iu $ORCA_USER orca-ide account add --agent claude, then account select
   - GitHub token:    sudo -iu $ORCA_USER bash ~/gh-login.sh <owner/repo>
-  - Pair your Orca:  sudo -iu $ORCA_USER orca-ide pair --address $ts_ip
+  - Pair your Orca:  sudo -iu $ORCA_USER orca-ide pair --address $ORCA_BIND
 MSG
