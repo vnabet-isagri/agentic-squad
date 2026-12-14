@@ -1,11 +1,13 @@
 ---
 name: install-squad
-description: Set up an agentic squad end to end from this kit - an Ubuntu server running Orca headless behind Tailscale, a team of Orca bots working on one GitHub repo, and the repo's .factory/ profile. Use when the user asks to install, set up, deploy or resume their squad, or to add the squad to a repo.
+description: Set up an agentic squad end to end from this kit - a WSL2 Ubuntu distro running Orca headless on the user's Windows computer, a team of Orca bots working on one GitHub repo, and the repo's .factory/ profile. Use when the user asks to install, set up, deploy or resume their squad, or to add the squad to a repo.
 ---
 
 # Install a squad
 
-You are running inside Orca, on the user's computer, in a clone of the agentic-squad kit.
+You are running inside Orca, on the user's Windows computer, in a clone of the agentic-squad kit.
+The squad itself lives in a **WSL2 distro** on the same computer: Orca runs there headless,
+listening on `127.0.0.1` only, and the user's Orca is paired with it.
 You set the squad up **with** the user: you run every scripted step, and you stop for the
 steps only they can do (a login in a browser, a token, a click in Orca). Follow the steps in
 order. Every step is idempotent: when resuming, check what is already done and skip it.
@@ -14,11 +16,11 @@ Keep a checklist (a todo list) of the 8 steps below and update it as you go.
 
 ## Ground rules
 
-- **Never print, log or paste a secret**: GitHub tokens, Tailscale auth keys, Claude logins, Orca
-  pairing links (`orca://pair?...`). Secrets are typed by the user in a terminal you open for
-  them, or passed from one command to the next inside a single shell pipeline.
-- **Ask before any write outside this machine and the server**: commits or PRs on the user's
-  repo, issues, repository settings. Show what you will do, then wait for a yes.
+- **Never print, log or paste a secret**: GitHub tokens, Claude logins, Orca pairing links
+  (`orca://pair?...`). Secrets are typed by the user in a terminal you open for them, or passed
+  from one command to the next inside a single shell pipeline.
+- **Ask before any write outside this computer**: commits or PRs on the user's repo, issues,
+  repository settings. Show what you will do, then wait for a yes.
 - Interactive steps run in a terminal you open with
   `orca terminal create --title "<what>" --command "<cmd>" --focus`: the user types there,
   you watch with `orca terminal read` / `orca terminal wait`.
@@ -26,22 +28,57 @@ Keep a checklist (a todo list) of the 8 steps below and update it as you go.
 - If a step fails, read the error, fix the cause, and re-run only that step. Never work around
   a check (checksum, guard, permission).
 
+## Running commands in the distro
+
+`<distro>` is the WSL distro's name (step 1). Run these from **Git Bash** (or any bash on
+Windows): the commands below are bash, and a PowerShell pipe corrupts binary data such as a tar.
+
+- As root: `wsl.exe -d <distro> -u root -- <command>`. As the bots' user: `wsl.exe -d <distro> -u root -- sudo -iu orca <command>`.
+- `wsl.exe` hands the command line to a shell in the distro, so `$`, `~` and quotes in a one-liner
+  are expanded **before** your command runs. For anything with a variable, a quote or more than
+  one line, send a script on stdin instead:
+  ```sh
+  wsl.exe -d <distro> -u root -- bash -s <<'EOF'
+  ...script...
+  EOF
+  ```
+  Write absolute paths (`/home/orca/...`), never `~`: in the root shell it means `/root`.
+- Start **every** Git Bash call with `export MSYS_NO_PATHCONV=1` (it does not carry over from
+  one call to the next): without it, Git Bash rewrites a Linux path such as `/root/x` into
+  `C:/Program Files/Git/root/x`, and the command fails.
+- `wsl -l -v` prints UTF-16: read it with `wsl -l -q | tr -d '\0\r'` or strip the NUL bytes.
+
 ## 1. Gather the inputs
 
 Ask in one message, with defaults:
-- the server: `user@host` and SSH port of an **Ubuntu 24.04** server they can reach as root
-  (4 vCPU and 8 GB of RAM recommended; agents running in parallel need the memory);
 - the GitHub repo the squad will work on (`owner/name`);
-- the name of the server in Orca and in their tailnet (default `agentic-squad`);
-- whether this server will host other squads later. If so, set `bot_prefix` in the profile
+- the WSL distro: **create a dedicated one** (default, named `agentic-squad`) or **use an existing
+  one**. List them with `wsl -l -q`. A dedicated distro is the safe choice: the bots live apart
+  from the user's other Linux work, and step 3 can cut it off from Windows. If a distro with the
+  chosen name already exists, reuse it instead of creating it;
+- whether this squad shares the distro with others later. If so, set `bot_prefix` in the profile
   (step 2): the bots become `<prefix>-foreman`, `<prefix>-po`... and never clash between projects.
 
+If they pick an existing distro, check it first (it must be **Ubuntu 24.04, WSL 2, x86_64 or arm64**)
+and report the result:
+
+```sh
+wsl.exe -d <distro> -u root -- bash -s <<'EOF'
+. /etc/os-release; echo "os=$VERSION_ID arch=$(uname -m)"
+[ -d /run/systemd/system ] && echo systemd=yes || echo systemd=no
+[ -n "$(ls -A /mnt/c 2>/dev/null)" ] && echo windows-mounted=yes || echo windows-mounted=no
+EOF
+```
+
+Stop if it is not Ubuntu 24.04. For an existing distro, tell the user what step 3 will do to it
+(installs `orca`, `gh`, Claude Code and the Orca service, creates the `orca` user) and ask whether
+to isolate it from Windows (step 3): that changes the whole distro, so default to **no** here.
+
 Then check the client side yourself and report:
-- `orca --version`: the Orca app must be the version pinned in `install/bootstrap.sh`
-  (`ORCA_VERSION`). Older clients usually pair, but recommend the same version.
-- `tailscale status`: Tailscale must be installed and logged in on this computer. If not,
-  stop and point the user to https://tailscale.com/download.
-- `ssh -p <port> -o BatchMode=yes <user@host> true`: SSH works with a key.
+- `wsl --version`: WSL must be installed and up to date. If not, stop and point the user to
+  `wsl --install` (it needs an administrator and may need a reboot).
+- `orca --version`: the Orca app should be the version pinned in `install/bootstrap.sh`
+  (`ORCA_VERSION`) or close to it. Older clients usually pair, but recommend the same version.
 - `gh auth status`: only needed on this computer for step 2 (reading the repo).
 
 ## 2. The repo's profile (`.factory/`)
@@ -66,44 +103,82 @@ If not, draft it:
    (`chore: add agentic-squad profile`). The squad reads `.factory/` from the default branch,
    so the PR must be merged before step 6. The user merges it.
 
-Validate the profile before moving on: `python3 squad/render.py --project <clone> --out <tmp>`
-must succeed (it needs PyYAML; `uv run --no-project --with pyyaml python3 ...` works too).
+The profile is checked for real in step 6, when `render.sh` renders it inside the distro
+(`render.py` needs Python with PyYAML, which Windows usually lacks). If `python3` and PyYAML are
+available locally, you can check earlier with
+`python3 squad/render.py --project <clone> --out <tmp>`.
 
-## 3. The server
+## 3. The distro
 
-Copy both scripts side by side (the bootstrap installs `gh-login.sh` into the `orca` user's
-home for step 5), then open a terminal for the bootstrap, because the first run prints a
-Tailscale login link the user must open:
+**Create it** (skip if it exists). `--no-launch` skips the interactive first-run user prompt: every
+command here runs as root anyway.
 
 ```sh
-scp -P <port> install/bootstrap.sh install/gh-login.sh <user@host>:
-orca terminal create --title "Server bootstrap" --focus \
-  --command "ssh -t -p <port> <user@host> 'TS_HOSTNAME=<name> NODE_MAJOR=<toolchain.node or empty> SQUAD_MODEL=<model> bash bootstrap.sh'"
+wsl.exe --install -d Ubuntu-24.04 --name <distro> --no-launch
 ```
 
-Tell the user to open the link and approve the machine in Tailscale. When they confirm, run
-the same command again yourself (no terminal needed): it installs the Orca service and prints
-the server's Tailscale IP. Check `ssh ... 'sudo -iu orca orca-ide status'`.
-
-`orca-ide status` reporting "Browser automation has no backend" is expected on a server.
-
-## 4. Pair this Orca with the server
-
-The pairing link is a secret: keep it inside one pipeline.
+**Ship the install scripts** (committed files only, no local junk):
 
 ```sh
-link=$(ssh -p <port> <user@host> "sudo -iu orca orca-ide pair --address <tailscale-ip> --json" | grep -o 'orca://pair[^"]*' | head -n1) \
+git archive --format=tar HEAD install | wsl.exe -d <distro> -u root -- \
+  bash -c 'rm -rf /root/squad-install && mkdir -p /root/squad-install && tar -x -C /root/squad-install'
+```
+
+**Prepare it** with `install/wsl-setup.sh`: it enables systemd (the Orca service is a systemd
+service) and, unless told otherwise, cuts the distro off from Windows (no `/mnt/c`, no Windows
+programs), so the bots cannot read the user's files. Use `--no-harden` when the user refused
+isolation in step 1. Then restart the distro, which applies `/etc/wsl.conf`:
+
+```sh
+wsl.exe -d <distro> -u root -- bash /root/squad-install/install/wsl-setup.sh          # or: ... wsl-setup.sh --no-harden
+wsl.exe --terminate <distro>
+wsl.exe -d <distro> -u root -- systemctl is-system-running                            # "running" (or "degraded") is fine
+```
+
+**Bootstrap it** (installs the packages, the `orca` user, Orca, Claude Code and the Orca service on
+`127.0.0.1:6768`; takes a few minutes):
+
+```sh
+wsl.exe -d <distro> -u root -- bash -s <<'EOF'
+cd /root/squad-install/install && NODE_MAJOR=<toolchain.node or empty> SQUAD_MODEL=<model> bash bootstrap.sh
+EOF
+```
+
+It ends with "Orca is ready on 127.0.0.1:6768". Check `wsl.exe -d <distro> -u root -- sudo -iu orca orca-ide status`.
+"Browser automation has no backend" is expected here.
+
+**Keep the distro awake.** WSL stops a distro that has no open session after a minute or so, which
+cuts the bots off. Until a Windows scheduled task does it for them, keep a session open in the
+background (it ends at the next reboot or `wsl --shutdown`, and must then be started again):
+
+```sh
+powershell.exe -NoProfile -Command "Start-Process wsl.exe -ArgumentList '-d','<distro>','-u','root','--','sleep','infinity' -WindowStyle Hidden"
+```
+
+Tell the user about it. If `orca status` later says "unexpected E2EE handshake frame", the distro
+is stopped: start this again.
+
+## 4. Pair this Orca with the distro
+
+The pairing link is a secret: keep it inside one pipeline. `<name>` is the environment's name in
+Orca (default: the distro's name).
+
+```sh
+link=$(wsl.exe -d <distro> -u root -- sudo -iu orca orca-ide pair --address 127.0.0.1 --json | grep -o 'orca://pair[^"]*' | head -n1) \
   && orca environment add --name <name> --pairing-code "$link"; unset link
 orca status --environment <name>
 ```
 
+`runtimeReachable: true` means it works.
+
 ## 5. The accounts (the user types, you watch)
 
 **Claude.** Open a terminal:
-`ssh -t -p <port> <user@host> 'sudo -iu orca orca-ide account add --agent claude'`.
-The user signs in in their browser. Then select that account yourself, or the bots will fail
-with "Claude isn't signed in": `sudo -iu orca orca-ide account list --agent claude` to find it,
-then `sudo -iu orca orca-ide account select --agent claude --account <id>`.
+`wsl.exe -d <distro> -u root -- sudo -iu orca orca-ide account add --agent claude`.
+The user signs in in their browser (if none opens, the command prints a link for them to open on
+Windows). Then select that account yourself, or the bots will fail with "Claude isn't signed in":
+`... sudo -iu orca orca-ide account list --agent claude` to find it, then
+`... sudo -iu orca orca-ide account select --agent claude --account <id>`.
 
 **GitHub.** The bots act with a **fine-grained token limited to the one repo**. Ask the user to
 create it at https://github.com/settings/personal-access-tokens/new with:
@@ -111,29 +186,32 @@ create it at https://github.com/settings/personal-access-tokens/new with:
 - Permissions: Contents, Issues, Pull requests: *Read and write*; Actions: *Read*;
 - an expiry date that suits them.
 
-Then open a terminal: `ssh -t -p <port> <user@host> 'sudo -iu orca bash ~/gh-login.sh <repo>'`.
-The token is typed there, never shown. Check with `ssh ... 'sudo -iu orca gh auth status'`.
+Then open a terminal: `wsl.exe -d <distro> -u root -- sudo -iu orca bash /home/orca/gh-login.sh <repo>`.
+The token is typed there, never shown. Check with `... sudo -iu orca gh auth status`.
 
-## 6. The kit and the repo on the server
+## 6. The kit and the repo in the distro
 
 Ship the kit as committed (no local junk), clone the repo, register it in Orca and render:
 
 ```sh
-git archive --format=tar HEAD | ssh -p <port> <user@host> \
-  'rm -rf /home/orca/agentic-squad && mkdir -p /home/orca/agentic-squad && tar -x -C /home/orca/agentic-squad && chown -R orca:orca /home/orca/agentic-squad'
-ssh -p <port> <user@host> "sudo -iu orca bash -lc 'mkdir -p ~/projects && { [ -d ~/projects/<repo-name> ] || git clone https://github.com/<repo>.git ~/projects/<repo-name>; } && orca-ide repo add --path ~/projects/<repo-name>'"
-ssh -p <port> <user@host> "sudo -iu orca /home/orca/agentic-squad/squad/render.sh /home/orca/projects/<repo-name>"
+git archive --format=tar HEAD | wsl.exe -d <distro> -u root -- \
+  bash -c 'rm -rf /home/orca/agentic-squad && mkdir -p /home/orca/agentic-squad && tar -x -C /home/orca/agentic-squad && chown -R orca:orca /home/orca/agentic-squad'
+wsl.exe -d <distro> -u root -- bash -s <<'EOF'
+sudo -iu orca bash -lc 'mkdir -p /home/orca/projects && { [ -d /home/orca/projects/<repo-name> ] || git clone https://github.com/<repo>.git /home/orca/projects/<repo-name>; } && orca-ide repo add --path /home/orca/projects/<repo-name>'
+sudo -iu orca /home/orca/agentic-squad/squad/render.sh /home/orca/projects/<repo-name>
+EOF
 ```
 
-The last command must print "Rendered 10 bots…" and the foreman's name: `foreman`, or
-`<prefix>-foreman` with a `bot_prefix`. Use that name below. It fails if `.factory/project.yaml` is not on
-the default branch yet: go back to step 2.
+The clone lives in the distro's own filesystem, never under `/mnt/c`. The last command must print
+"Rendered 10 bots…" and the foreman's name: `foreman`, or `<prefix>-foreman` with a `bot_prefix`.
+Use that name below. It fails if `.factory/project.yaml` is not on the default branch yet: go back
+to step 2.
 
 ## 7. The foreman, then the squad
 
 1. Ask the user to create the first bot in Orca: **Bots → + → New bot**, named exactly as the foreman's name from step 6,
-   computer **`<name>`** (the server, not this computer), agent Claude → Create.
-2. Install its instructions: `ssh ... "sudo -iu orca /home/orca/agentic-squad/squad/apply.sh"`.
+   computer **`<name>`** (the distro's environment, not this computer), agent Claude → Create.
+2. Install its instructions: `wsl.exe -d <distro> -u root -- sudo -iu orca /home/orca/agentic-squad/squad/apply.sh`.
    It installs the foreman's SOUL and creates the labels. It ends with "bots to create first:"
    and exit code 2: that is expected, the foreman creates them next.
 3. Hand over:
@@ -147,12 +225,12 @@ the default branch yet: go back to step 2.
 
 ## 8. First run
 
-Check the automations exist: `ssh ... "sudo -iu orca orca-ide automations list"`.
+Check the automations exist: `wsl.exe -d <distro> -u root -- sudo -iu orca orca-ide automations list`.
 
 Then **offer** (ask first) to open a first issue with the "New topic" template, about a small
 real problem in their repo. Within 3 minutes the PO bot picks it up and asks the user for a
 Go / No-go in Orca. That is the squad working.
 
-End with a short summary: the server, the bots, where the human decides (Orca, "Needs you"),
-how to change the rules (`.factory/policy.yaml`, then ask the foreman to "sync"), and the
-docs in `docs/`.
+End with a short summary: the distro, the bots, where the human decides (Orca, "Needs you"),
+that the squad only works while the computer is on and the distro awake, how to change the rules
+(`.factory/policy.yaml`, then ask the foreman to "sync"), and the docs in `docs/`.
