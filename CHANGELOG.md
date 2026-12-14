@@ -12,9 +12,11 @@ from its first release.
 - The `install-squad` skill: the whole install from Orca, with the user only signing in. It creates a
   dedicated WSL2 distro or reuses an existing one.
 - `squad/update.sh` reads its updates from this fork (`vnabet-isagri/agentic-squad`).
-- `install/bootstrap.sh`: an Ubuntu 24.04 WSL2 distro running Orca headless on 127.0.0.1.
+- `install/bootstrap.sh`: an Ubuntu 24.04 WSL2 distro running Orca headless on 127.0.0.1:6770 (not Orca's default 6768, which the Windows Orca app uses).
 - `install/wsl-setup.sh`: turns on systemd in a WSL2 distro and, unless told otherwise, cuts it off from
   Windows (no `/mnt/c`, no Windows programs).
+- `install/wsl-keepalive.ps1`: a per-user scheduled task that keeps the distro awake, so the squad
+  keeps running when no terminal is open.
 - A docs page, "Local install on WSL2".
 - `.gitattributes`: shell scripts are always checked out with LF line endings.
 - The `factory-guard` CI check: each bot stays in its lane. On a squad branch, a commit without

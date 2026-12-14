@@ -35,8 +35,8 @@ default), `<repo>` your repo (`owner/name`), `<repo-name>` its name.
 | 3.1 | 🤖 | Create a dedicated distro: `wsl.exe --install -d Ubuntu-24.04 --name <distro> --no-launch`. To reuse one instead, it must be Ubuntu 24.04 on WSL 2. |
 | 3.2 | 🤖 | Send the install scripts: `git archive --format=tar HEAD install \| wsl.exe -d <distro> -u root -- bash -c 'rm -rf /root/squad-install && mkdir -p /root/squad-install && tar -x -C /root/squad-install'` |
 | 3.3 | 🤖 | `wsl.exe -d <distro> -u root -- bash /root/squad-install/install/wsl-setup.sh` turns on systemd and cuts the distro off from Windows. Add `--no-harden` to keep Windows reachable. Then `wsl.exe --terminate <distro>`. |
-| 3.4 | 🤖 | `wsl.exe -d <distro> -u root -- bash -c 'cd /root/squad-install/install && NODE_MAJOR=24 bash bootstrap.sh'` (drop `NODE_MAJOR` if your project doesn't use Node; add `EXTRA_APT="..."` for other tools). It installs the Orca service on `127.0.0.1:6768` and prints "Orca is ready". |
-| 3.5 | 🤖 | Keep the distro awake, or WSL stops it after a minute without a session: `powershell.exe -NoProfile -Command "Start-Process wsl.exe -ArgumentList '-d','<distro>','-u','root','--','sleep','infinity' -WindowStyle Hidden"`. Run it again after each reboot. |
+| 3.4 | 🤖 | `wsl.exe -d <distro> -u root -- bash -c 'cd /root/squad-install/install && NODE_MAJOR=24 bash bootstrap.sh'` (drop `NODE_MAJOR` if your project doesn't use Node; add `EXTRA_APT="..."` for other tools). It installs the Orca service on `127.0.0.1:6770` and prints "Orca is ready". |
+| 3.5 | 🤖 | Keep the distro awake, or WSL stops it after a minute without a session: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File install/wsl-keepalive.ps1 -Distro <distro>` registers a scheduled task that does it at each logon (undo it with `-Remove`). |
 
 ## 4. Pair your Orca with the distro
 
@@ -51,7 +51,7 @@ default), `<repo>` your repo (`owner/name`), `<repo-name>` its name.
 |---|---|---|
 | 5.1 | ✋ | Claude: `wsl.exe -d <distro> -u root -- sudo -iu orca orca-ide account add --agent claude`, then sign in in your browser. |
 | 5.2 | 🤖 | **Select** that account: `... sudo -iu orca orca-ide account list --agent claude`, then `... sudo -iu orca orca-ide account select --agent claude --account <id>`. Without it, bots fail with "Claude isn't signed in". |
-| 5.3 | ✋ | GitHub: create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with access to **your repo only**, and permissions Contents, Issues, Pull requests: *Read and write*, Actions: *Read*. |
+| 5.3 | ✋ | GitHub: create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with access to **your repo only**, and permissions Contents, Issues, Pull requests: *Read and write*, Actions: *Read*. On an organization's repo, an owner may have to approve the token before it can write. |
 | 5.4 | ✋ | `wsl.exe -d <distro> -u root -- sudo -iu orca bash /home/orca/gh-login.sh <repo>` and paste the token. It is never displayed and never leaves the distro. |
 
 ## 6. The kit and the repo in the distro

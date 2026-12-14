@@ -33,19 +33,30 @@ Keep a checklist (a todo list) of the 8 steps below and update it as you go.
 `<distro>` is the WSL distro's name (step 1). Run these from **Git Bash** (or any bash on
 Windows): the commands below are bash, and a PowerShell pipe corrupts binary data such as a tar.
 
-- As root: `wsl.exe -d <distro> -u root -- <command>`. As the bots' user: `wsl.exe -d <distro> -u root -- sudo -iu orca <command>`.
-- `wsl.exe` hands the command line to a shell in the distro, so `$`, `~` and quotes in a one-liner
-  are expanded **before** your command runs. For anything with a variable, a quote or more than
-  one line, send a script on stdin instead:
-  ```sh
-  wsl.exe -d <distro> -u root -- bash -s <<'EOF'
-  ...script...
-  EOF
-  ```
-  Write absolute paths (`/home/orca/...`), never `~`: in the root shell it means `/root`.
-- Start **every** Git Bash call with `export MSYS_NO_PATHCONV=1` (it does not carry over from
-  one call to the next): without it, Git Bash rewrites a Linux path such as `/root/x` into
-  `C:/Program Files/Git/root/x`, and the command fails.
+Put this at the top of **every** Git Bash call (shell state does not carry over from one call to
+the next), and run everything you write yourself in the distro through it, diagnostics and
+one-liners included:
+
+```sh
+export MSYS_NO_PATHCONV=1
+inwsl() { wsl.exe -d <distro> -u root -- bash -s; }    # the script comes on stdin, and runs as root
+
+inwsl <<'EOF'
+echo "$HOME"                    # /root: expanded in the distro, not on Windows
+sudo -iu orca orca-ide status   # as the bots' user
+EOF
+```
+
+Why: `wsl.exe` hands a command line to a shell in the distro, so `$`, `~` and quotes in a one-liner are
+expanded **before** your command runs. A probe such as `wsl.exe ... -- ls ~/x` then looks at the
+wrong path and **answers wrongly without failing**: do not draw conclusions from one. A quoted
+heredoc (`<<'EOF'`) reaches the distro untouched. Write absolute paths (`/home/orca/...`), never
+`~`: in the root shell it means `/root`. The commands below are written out in full; use the helper
+for your own. The one exception is a command whose stdin carries data, such as the
+`git archive | wsl.exe ...` pipes: give it only literal arguments (no `$`, no `~`).
+
+- `export MSYS_NO_PATHCONV=1` is there because, without it, Git Bash rewrites a Linux path such as
+  `/root/x` into `C:/Program Files/Git/root/x`, and the command fails.
 - `wsl -l -v` prints UTF-16: read it with `wsl -l -q | tr -d '\0\r'` or strip the NUL bytes.
 
 ## 1. Gather the inputs
@@ -86,7 +97,9 @@ Then check the client side yourself and report:
 Check whether the repo already has `.factory/project.yaml` (`gh api repos/<repo>/contents/.factory/project.yaml`).
 
 If not, draft it:
-1. Clone the repo into a temporary folder and read it: README, package manager and lockfile,
+1. Clone the repo into a temporary folder and read it. Make the folder with
+   `dir=$(cygpath -m "$(mktemp -d)")`: with `MSYS_NO_PATHCONV=1`, a plain `mktemp -d` path (`/tmp/...`)
+   means nothing to `git` and `gh`, and the clone lands elsewhere. Read: README, package manager and lockfile,
    scripts (test, lint, typecheck, build), test framework and test folder, CI workflows,
    deploy workflow, default branch, the language of its issues.
 2. Fill `templates/.factory/project.yaml` from what you found. Ask the user only what the code
@@ -103,10 +116,9 @@ If not, draft it:
    (`chore: add agentic-squad profile`). The squad reads `.factory/` from the default branch,
    so the PR must be merged before step 6. The user merges it.
 
-The profile is checked for real in step 6, when `render.sh` renders it inside the distro
-(`render.py` needs Python with PyYAML, which Windows usually lacks). If `python3` and PyYAML are
-available locally, you can check earlier with
-`python3 squad/render.py --project <clone> --out <tmp>`.
+The profile is checked for real in step 6, when `render.sh` renders it inside the distro. To check it
+earlier from Windows, use `uv run --no-project --with pyyaml python squad/render.py --project <clone> --out <tmp>`
+(a bare `python3` is often the Microsoft Store shortcut, which fails). Without `uv`, skip this.
 
 ## 3. The distro
 
@@ -136,7 +148,7 @@ wsl.exe -d <distro> -u root -- systemctl is-system-running                      
 ```
 
 **Bootstrap it** (installs the packages, the `orca` user, Orca, Claude Code and the Orca service on
-`127.0.0.1:6768`; takes a few minutes):
+`127.0.0.1:6770`; takes a few minutes):
 
 ```sh
 wsl.exe -d <distro> -u root -- bash -s <<'EOF'
@@ -144,19 +156,26 @@ cd /root/squad-install/install && NODE_MAJOR=<toolchain.node or empty> SQUAD_MOD
 EOF
 ```
 
-It ends with "Orca is ready on 127.0.0.1:6768". Check `wsl.exe -d <distro> -u root -- sudo -iu orca orca-ide status`.
+It ends with "Orca is ready on 127.0.0.1:6770". Check `wsl.exe -d <distro> -u root -- sudo -iu orca orca-ide status`.
 "Browser automation has no backend" is expected here.
 
 **Keep the distro awake.** WSL stops a distro that has no open session after a minute or so, which
-cuts the bots off. Until a Windows scheduled task does it for them, keep a session open in the
-background (it ends at the next reboot or `wsl --shutdown`, and must then be started again):
+cuts the bots off. Ask the user (it changes their Windows session) to register a scheduled task that
+opens a session at each logon, and starts it now. It runs for their user, with no administrator rights:
+
+```sh
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File install/wsl-keepalive.ps1 -Distro <distro>
+```
+
+The same command with `-Remove` undoes it. If they refuse, fall back to a session that ends at the next
+reboot or `wsl --shutdown` and must then be started again:
 
 ```sh
 powershell.exe -NoProfile -Command "Start-Process wsl.exe -ArgumentList '-d','<distro>','-u','root','--','sleep','infinity' -WindowStyle Hidden"
 ```
 
-Tell the user about it. If `orca status` later says "unexpected E2EE handshake frame", the distro
-is stopped: start this again.
+Tell the user which one is running. If Orca can no longer reach the squad, the distro is stopped: start
+the task again (`Start-ScheduledTask -TaskName 'agentic-squad keep-alive (<distro>)'`) or the fallback.
 
 ## 4. Pair this Orca with the distro
 
@@ -188,6 +207,11 @@ create it at https://github.com/settings/personal-access-tokens/new with:
 
 Then open a terminal: `wsl.exe -d <distro> -u root -- sudo -iu orca bash /home/orca/gh-login.sh <repo>`.
 The token is typed there, never shown. Check with `... sudo -iu orca gh auth status`.
+
+If the repo belongs to a GitHub **organization**, the token may stay *Pending* until an owner approves
+it: until then it reads the repo but cannot write, and `apply.sh` fails with a 403 when it creates the
+labels (step 7). Ask the user to look at the token's status right after creating it, and to have an
+owner approve it before going on.
 
 ## 6. The kit and the repo in the distro
 

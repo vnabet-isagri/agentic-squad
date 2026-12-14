@@ -6,6 +6,11 @@ Problems met while building and running the kit, and their fix.
 The Claude account was added but not **selected**: Orca stays on its `system` account.
 `sudo -iu orca orca-ide account select --agent claude --account <id>`.
 
+## `apply.sh` fails with a 403 when it creates the labels
+The token reads the repo but cannot write. If the repo belongs to a GitHub organization, the token
+is probably still *Pending*: an owner must approve it (the token's page says so). Then run
+`apply.sh` again; there is no need to create a new token.
+
 ## An automation never runs, and nothing says why
 Its precheck exits non-zero, so the run is skipped silently. Run the precheck by hand as the
 `orca` user (`orca-ide automations show <id>` prints it). Common causes: `gh` is not signed in for
@@ -24,9 +29,11 @@ Expected: the headless Orca package has no built-in browser. The squad does not 
 ## On Linux the CLI is `orca-ide`, not `orca`
 GNOME's screen reader already owns `/usr/bin/orca`.
 
-## The squad stops answering, and `orca status` says "unexpected E2EE handshake frame"
+## The squad stops answering, and Orca cannot reach it
 WSL stopped the distro because no session was open. Start the keep-alive again (see
 [Local install on WSL2](wsl2.md#keep-the-distro-awake)): the Orca service comes back by itself.
+An install made with the old port 6768 reports "unexpected E2EE handshake frame" instead: the
+connection reached your Windows Orca app, which listens on that port.
 
 ## `bootstrap.sh` says "systemd is not running"
 Add `[boot]` and `systemd=true` to `/etc/wsl.conf` in the distro (`install/wsl-setup.sh` does it),

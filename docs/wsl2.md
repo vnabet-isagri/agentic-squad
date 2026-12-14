@@ -49,15 +49,22 @@ does), not through `/mnt/c`. Keep the squad's clones in the distro's own folders
 ## Keep the distro awake
 
 WSL stops a distro that has no open session, after about a minute. The Orca service stops with
-it and the squad no longer answers. Keep a session open in the background:
+it and the squad no longer answers. `install/wsl-keepalive.ps1` registers a Windows scheduled task,
+for your user and without administrator rights, that opens a session at each logon and starts it now:
 
 ```sh
-powershell.exe -NoProfile -Command "Start-Process wsl.exe -ArgumentList '-d','agentic-squad','-u','root','--','sleep','infinity' -WindowStyle Hidden"
+powershell -NoProfile -ExecutionPolicy Bypass -File install\wsl-keepalive.ps1 -Distro agentic-squad
 ```
 
-It ends at the next reboot or `wsl --shutdown`: start it again then. When the distro is stopped,
-`orca status` reports "unexpected E2EE handshake frame". When it starts again, the Orca service
-comes back by itself.
+Undo it with the same command and `-Remove`. After `wsl --shutdown` or a crash, start the task again
+with `Start-ScheduledTask -TaskName 'agentic-squad keep-alive (agentic-squad)'`. While the distro is
+stopped, Orca cannot reach the squad; when it starts again, the Orca service comes back by itself.
+
+## The port
+
+The Orca service listens on `127.0.0.1:6770`, not on Orca's default port 6768: your Windows Orca app
+uses 6768 for its own server. On a shared port, a stopped distro would be answered by the Windows
+app, and Orca would report "unexpected E2EE handshake frame" instead of "cannot reach it".
 
 ## Running commands in the distro
 
