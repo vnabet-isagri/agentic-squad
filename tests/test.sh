@@ -14,6 +14,27 @@ for f in "$KIT"/install/*.sh "$KIT"/squad/*.sh "$KIT"/tests/*.sh; do
   check "bash -n $(basename "$f")" "bash -n '$f'"
 done
 
+echo "Local WSL2 install"
+check "bootstrap has no Tailscale step" "! grep -qiE 'tailscale|tailnet' '$KIT/install/bootstrap.sh'"
+check "bootstrap binds the Orca service to 127.0.0.1" "grep -q '^ORCA_BIND=\"127.0.0.1\"' '$KIT/install/bootstrap.sh' && grep -q -- '--bind \$ORCA_BIND' '$KIT/install/bootstrap.sh'"
+check "bootstrap stops when systemd is not running" "grep -q '/run/systemd/system' '$KIT/install/bootstrap.sh'"
+check "shell scripts are forced to LF" "grep -q '^\*\.sh text eol=lf' '$KIT/.gitattributes'"
+check "no Tailscale left in the kit's instructions and docs" "! grep -rIiE 'tailscale|tailnet' '$KIT/install' '$KIT/squad' '$KIT/templates' '$KIT/.claude' '$KIT/docs' '$KIT/README.md' '$KIT/SECURITY.md'"
+check "update.sh reads from the fork" "grep -q 'KIT_SOURCE:-vnabet-isagri/agentic-squad' '$KIT/squad/update.sh'"
+check "the WSL2 docs page is listed on the site" "[ -f '$KIT/docs/wsl2.md' ] && grep -q \"slug: 'wsl2'\" '$KIT/site/src/data/site.mjs'"
+W="$TMP/wsl"; mkdir -p "$W"
+wslsetup() { WSL_CONF="$1" bash "$KIT/install/wsl-setup.sh" "${@:2}"; }
+check "wsl-setup turns on systemd" "wslsetup '$W/a' && grep -qx 'systemd=true' '$W/a'"
+check "wsl-setup cuts the distro off from Windows" "grep -A1 '^\[automount\]' '$W/a' | grep -qx 'enabled=false' && grep -A2 '^\[interop\]' '$W/a' | grep -qx 'enabled=false' && grep -qx 'appendWindowsPath=false' '$W/a'"
+printf '[user]\ndefault=me\n\n[boot]\nsystemd=false\n' > "$W/b"
+check "wsl-setup keeps existing settings and fixes systemd" "wslsetup '$W/b' && grep -qx 'default=me' '$W/b' && grep -qx 'systemd=true' '$W/b' && ! grep -q 'systemd=false' '$W/b'"
+check "wsl-setup is idempotent" "cp '$W/b' '$W/b1' && wslsetup '$W/b' && cmp -s '$W/b' '$W/b1'"
+check "wsl-setup --no-harden leaves Windows reachable" "wslsetup '$W/c' --no-harden && grep -qx 'systemd=true' '$W/c' && ! grep -q automount '$W/c'"
+check "wsl-setup refuses an unknown option" "! wslsetup '$W/d' --nope"
+if [ "$(id -u)" -ne 0 ]; then
+  check "wsl-setup needs root for the real /etc/wsl.conf" "! env -u WSL_CONF bash '$KIT/install/wsl-setup.sh'"
+fi
+
 echo "Render the example project"
 mkdir -p "$TMP/ld"; cp -R "$KIT/examples/la-douloureuse/.factory" "$TMP/ld/"
 check "render succeeds" "python3 '$KIT/squad/render.py' --project '$TMP/ld' --out '$TMP/out' --clone /home/orca/projects/la-douloureuse --kit /home/orca/agentic-squad"

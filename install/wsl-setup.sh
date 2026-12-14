@@ -13,6 +13,8 @@
 #   [interop] appendWindowsPath=false     Windows folders are not added to PATH
 #
 # Then restart the distro from Windows:  wsl --terminate <distro>
+#
+# WSL_CONF=<file> edits that file instead of /etc/wsl.conf (used by the kit's tests).
 set -euo pipefail
 
 CONF="${WSL_CONF:-/etc/wsl.conf}"
@@ -24,7 +26,8 @@ for arg in "$@"; do
   esac
 done
 
-[ "$(id -u)" -eq 0 ] || { echo "Run me as root." >&2; exit 1; }
+# Root is only needed to write the real /etc/wsl.conf (WSL_CONF points the script at another file, for tests).
+[ -n "${WSL_CONF:-}" ] || [ "$(id -u)" -eq 0 ] || { echo "Run me as root." >&2; exit 1; }
 
 # set_conf <section> <key> <value>: set key = value in [section], creating either if missing.
 set_conf() {
