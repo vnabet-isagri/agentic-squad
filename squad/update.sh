@@ -4,13 +4,13 @@
 #   update.sh apply   replace the installed kit with it, keeping a backup next to it
 # After `apply`, the foreman renders and applies the squad again ("sync").
 #
-# KIT_SOURCE  the kit's GitHub repo (default yoanbernabeu/agentic-squad): its latest release,
-#             or its main branch if it has none yet.
+# KIT_SOURCE  the kit's GitHub repo (default vnabet-isagri/agentic-squad, the WSL2 fork): its latest
+#             release, or its main branch if it has none yet.
 # KIT_FROM    a folder holding the new kit, instead of downloading it (tests, forks offline).
 set -euo pipefail
 KIT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${SQUAD_HOME:-$HOME/.squad}"
-SRC="${KIT_SOURCE:-yoanbernabeu/agentic-squad}"
+SRC="${KIT_SOURCE:-vnabet-isagri/agentic-squad}"
 mode="${1:-check}"
 case "$mode" in check|apply) ;; *) echo "usage: update.sh check|apply" >&2; exit 1 ;; esac
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
@@ -52,7 +52,7 @@ section() { # title, path pattern
 section "The squad (bots, labels, automations): applied by a sync" "squad/"
 section "Your repo: copy these by hand, from templates/ to the root of the repo" "templates/\.github/"
 section "Your profile: new or changed options, see the changelog" "templates/\.factory/"
-section "The server: run by hand, as root (install/bootstrap.sh is safe to run again)" "install/"
+section "The distro: run by hand, as root, inside it (install/bootstrap.sh is safe to run again)" "install/"
 others=$(grep -cvE "^[a-z]+ +(squad/|templates/|install/)" "$TMP/diff.txt" || true)
 [ "$others" -gt 0 ] && { echo; echo "## Other files (docs, website, skill): $others"; }
 
