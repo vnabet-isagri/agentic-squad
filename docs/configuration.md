@@ -26,6 +26,7 @@ bots' instructions again from the kit and your files, and updates the automation
 | `agent`, `model` | The agent CLI and the default model of every bot and worker. |
 | `worker_model` | Optional, `model` by default. The model of the workers the spec, tests and dev bots start: they do the heavy reading, writing and testing. |
 | `models` | Optional. The model of a bot's own runs, by bot: `gatekeeper: claude-sonnet-5-5`. Any bot that runs an automation can be listed; the foreman can't, it has none. Bots not listed use `model`. Only the scheduled runs follow it: a chat you open yourself with a bot uses the default model of the distro. |
+| `efforts` | Optional. The reasoning effort of a bot's own runs, by bot: `gatekeeper: high`. One of `low`, `medium`, `high`, `xhigh`, `max`, and the model must support it. Same rules as `models`. A bot left out runs at the agent's default effort, `medium` for Claude. The workers always run at the default. |
 | `paths.specs`, `paths.tests` | Where specs and tests live. Each has one owner: only the spec bot writes specs, only the tests bot writes tests. |
 | `paths.protected` | Paths no bot ever edits. The CI workflows and `.factory/` itself are protected by default. |
 | `commands` | `install`, `check`, `test`, `build`, run from the repo root. `test` is required; leave the others empty if you have none. |

@@ -33,6 +33,16 @@ models:                           # the model of a bot's own runs, by bot (defau
   spec: claude-sonnet-5-5         # these three only hand work to a worker, the worker does the heavy part
   tests: claude-sonnet-5-5
   dev: claude-sonnet-5-5
+# The reasoning effort of a bot's own runs (low, medium, high, xhigh, max). A bot left out runs at the
+# agent's default, medium. In practice, Sonnet at high costs less than Opus at medium.
+efforts:
+  gatekeeper: high
+  release: high
+  po: high
+  discovery: high
+  spec: high
+  tests: high
+  dev: high
 
 # --- The code -----------------------------------------------------------------
 paths:

@@ -61,6 +61,10 @@ check "default policy used" "grep -q 'stored user data' '$TMP/out2/policy.yaml'"
 check "template runs the procedural bots on Sonnet" "[ \"\$(automodel '$TMP/out2/automations.yaml' gatekeeper)\" = 'claude-sonnet-5-5 claude-sonnet-5-5' ] && [ \"\$(automodel '$TMP/out2/automations.yaml' dev)\" = claude-sonnet-5-5 ]"
 check "template keeps the reviewers on the project model" "[ \"\$(automodel '$TMP/out2/automations.yaml' review)\" = claude-opus-5-5 ] && [ \"\$(automodel '$TMP/out2/automations.yaml' spec-review)\" = claude-opus-5-5 ]"
 check "template keeps the workers on the project model" "grep -q -- '--model claude-opus-5-5 --worktree' '$TMP/out2/bots/dev/SOUL.md'"
+autoeffort() { python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); print(*(a.get("effort","-") for a in d["automations"] if a["bot"]==sys.argv[2]))' "$1" "$2"; }  # efforts of one bot's automations
+check "template runs the Sonnet bots at high effort" "[ \"\$(autoeffort '$TMP/out2/automations.yaml' gatekeeper)\" = 'high high' ] && [ \"\$(autoeffort '$TMP/out2/automations.yaml' dev)\" = high ]"
+check "template leaves the reviewers at the default effort" "[ \"\$(autoeffort '$TMP/out2/automations.yaml' review)\" = - ] && [ \"\$(autoeffort '$TMP/out2/automations.yaml' spec-review)\" = - ]"
+check "no effort set, none written" "[ \"\$(autoeffort '$TMP/out/automations.yaml' dev)\" = - ]"
 check "optional build step skipped cleanly" "sed -i.bak 's/^  build: .*/  build: \"\"/' '$TMP/tpl/.factory/project.yaml' && python3 '$KIT/squad/render.py' --project '$TMP/tpl' --out '$TMP/out3' && grep -q 'npm ci && npm run lint && npm test\`' '$TMP/out3/bots/dev/SOUL.md'"
 
 echo "Bot prefix"
@@ -94,6 +98,12 @@ check "workers use worker_model" "for r in dev spec tests; do grep -q -- '--mode
 check "no bot is told to start a worker on a bot model" "! grep -rq -- '--model g-model\|--model r-model' '$TMP/outm/bots'"
 printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\nmodels:\n  foreman: f-model\n' > "$TMP/mod/.factory/project.yaml"
 check "rejects a model for the foreman, which runs no automation" "{ python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outn' 2>&1 || true; } | grep -q 'models names foreman'"
+printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\nefforts:\n  dev: turbo\n' > "$TMP/mod/.factory/project.yaml"
+check "rejects an unknown effort" "{ python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/oute' 2>&1 || true; } | grep -q 'efforts must map'"
+printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\nefforts:\n  foreman: high\n' > "$TMP/mod/.factory/project.yaml"
+check "rejects an effort for the foreman" "{ python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outf' 2>&1 || true; } | grep -q 'efforts names foreman'"
+printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\nefforts:\n  dev: max\n' > "$TMP/mod/.factory/project.yaml"
+check "an effort reaches only its bot" "python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outg' && [ \"\$(autoeffort '$TMP/outg/automations.yaml' dev)\" = max ] && [ \"\$(autoeffort '$TMP/outg/automations.yaml' po)\" = - ]"
 printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\nmodels: [sonnet]\n' > "$TMP/mod/.factory/project.yaml"
 check "rejects models that is not a mapping" "! python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outo'"
 

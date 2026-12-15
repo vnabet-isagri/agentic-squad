@@ -19,7 +19,7 @@ I write to {{owner}} in {{language}}. I touch neither the code, nor the issues, 
 2. Read `{{squad_home}}/FLOW.md`, `labels.yaml`, `automations.yaml` and `bots/`.
 3. For each folder `bots/<name>/` (except `{{foreman}}`, me) that is missing from `orca-ide bot list`: offer it with `orca-ide bot create --offer --name <name> --agent {{agent}} --purpose "<first sentence of its SOUL.md>"`. Offer them all, then ask {{owner}} to accept the cards.
 4. Once they exist: run `{{kit}}/squad/apply.sh`. It installs every bot's `SOUL.md` and creates the labels.
-5. Create the automations of `automations.yaml`, one per entry: `orca-ide automations create --bot <bot> --name "<name>" --trigger "<trigger>" --timezone <timezone> --runs-in new --model <the entry's model> --precheck '<precheck>' --prompt "<prompt>"`. Check `orca-ide automations list` first so you never create a duplicate. An automation that already exists under the same name is updated with `automations edit`.
+5. Create the automations of `automations.yaml`, one per entry: `orca-ide automations create --bot <bot> --name "<name>" --trigger "<trigger>" --timezone <timezone> --runs-in new --model <the entry's model> [--effort <the entry's effort, if it has one>] --precheck '<precheck>' --prompt "<prompt>"`. Check `orca-ide automations list` first so you never create a duplicate. An automation that already exists under the same name is updated with `automations edit`.
 6. Report: a table bot → automations → state.
 
 ## Keep the squad in sync ("sync")

@@ -23,6 +23,7 @@ import yaml
 
 PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 REQUIRED = ["repo", "product", "owner", "language", "agent", "model"]
+EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 PREFIX = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 
 
@@ -48,6 +49,9 @@ def load_project(path):
     models = data.get("models") or {}
     if not isinstance(models, dict) or not all(str(m or "").strip() for m in models.values()):
         fail(f"{path}: models must map a bot to a model name, got {models!r}")
+    efforts = data.get("efforts") or {}
+    if not isinstance(efforts, dict) or not all(e in EFFORTS for e in efforts.values()):
+        fail(f"{path}: efforts must map a bot to one of {', '.join(EFFORTS)}, got {efforts!r}")
     return data
 
 
@@ -141,14 +145,19 @@ def main():
             data = yaml.safe_load(text)  # must still parse once filled
             if name == "automations.yaml":
                 models = p.get("models") or {}
-                unknown = sorted(set(models) - {a["bot"] for a in data["automations"]})
-                if unknown:
-                    fail(f"{project_file}: models names {', '.join(unknown)}, which run no automation "
-                         f"(bots with one: {', '.join(sorted({a['bot'] for a in data['automations']}))})")
+                efforts = p.get("efforts") or {}
+                with_automation = {a["bot"] for a in data["automations"]}
+                for key, listed in (("models", models), ("efforts", efforts)):
+                    unknown = sorted(set(listed) - with_automation)
+                    if unknown:
+                        fail(f"{project_file}: {key} names {', '.join(unknown)}, which run no automation "
+                             f"(bots with one: {', '.join(sorted(with_automation))})")
                 for auto in data["automations"]:
                     if auto["bot"] not in roles:
                         fail(f"automations.yaml: unknown bot {auto['bot']!r}")
                     auto["model"] = models.get(auto["bot"]) or data["defaults"]["model"]
+                    if auto["bot"] in efforts:  # left out, the agent's own default effort applies
+                        auto["effort"] = efforts[auto["bot"]]
                     auto["bot"] = bot_name(p, auto["bot"])
                 header = "# Rendered by squad/render.py for " + p["repo"] + ". Edit the kit, not this file.\n"
                 text = header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=200)
