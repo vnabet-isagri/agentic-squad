@@ -45,6 +45,9 @@ def load_project(path):
     lines = data.get("large_diff_lines", 1000)
     if isinstance(lines, bool) or not isinstance(lines, int) or lines < 1:
         fail(f"{path}: large_diff_lines must be a positive whole number, got {lines!r}")
+    models = data.get("models") or {}
+    if not isinstance(models, dict) or not all(str(m or "").strip() for m in models.values()):
+        fail(f"{path}: models must map a bot to a model name, got {models!r}")
     return data
 
 
@@ -70,6 +73,7 @@ def variables(p, clone, squad_home, kit):
         "timezone": p.get("timezone") or "UTC",
         "agent": p["agent"],
         "model": p["model"],
+        "worker_model": p.get("worker_model") or p["model"],
         "specs": paths.get("specs") or "specs/",
         "tests": paths.get("tests") or "tests/",
         "protected": ", ".join(f"`{x}`" for x in protected),
@@ -136,9 +140,15 @@ def main():
         if name.endswith(".yaml"):
             data = yaml.safe_load(text)  # must still parse once filled
             if name == "automations.yaml":
+                models = p.get("models") or {}
+                unknown = sorted(set(models) - {a["bot"] for a in data["automations"]})
+                if unknown:
+                    fail(f"{project_file}: models names {', '.join(unknown)}, which run no automation "
+                         f"(bots with one: {', '.join(sorted({a['bot'] for a in data['automations']}))})")
                 for auto in data["automations"]:
                     if auto["bot"] not in roles:
                         fail(f"automations.yaml: unknown bot {auto['bot']!r}")
+                    auto["model"] = models.get(auto["bot"]) or data["defaults"]["model"]
                     auto["bot"] = bot_name(p, auto["bot"])
                 header = "# Rendered by squad/render.py for " + p["repo"] + ". Edit the kit, not this file.\n"
                 text = header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=200)
@@ -152,7 +162,7 @@ def main():
     (out / "policy.yaml").write_text(policy_text)
     shutil.copyfile(project_file, out / "project.yaml")
 
-    print(f"Rendered {len(roles)} bots for {p['repo']} into {out} (bots write in {p['language']}, model {p['model']}, foreman: {v['foreman']}).")
+    print(f"Rendered {len(roles)} bots for {p['repo']} into {out} (bots write in {p['language']}, model {p['model']}, workers {v['worker_model']}, foreman: {v['foreman']}).")
 
 
 if __name__ == "__main__":

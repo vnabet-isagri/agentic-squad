@@ -17,6 +17,9 @@ from its first release.
   Windows (no `/mnt/c`, no Windows programs).
 - `install/wsl-keepalive.ps1`: a per-user scheduled task that keeps the distro awake, so the squad
   keeps running when no terminal is open.
+- A model per bot: `models:` in `.factory/project.yaml` sets the model of a bot's scheduled runs, and
+  `worker_model:` the model of the workers the spec, tests and dev bots start. Both are optional and
+  default to `model`.
 - A docs page, "Local install on WSL2".
 - `.gitattributes`: shell scripts are always checked out with LF line endings.
 - The `factory-guard` CI check: each bot stays in its lane. On a squad branch, a commit without

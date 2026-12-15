@@ -78,6 +78,22 @@ check "no placeholder left in the policy" "! grep -q '{{' '$TMP/outt/policy.yaml
 sed -i.bak 's/^large_diff_lines: 1500/large_diff_lines: lots/' "$TMP/thr/.factory/project.yaml"
 check "rejects a non-number threshold" "! python3 '$KIT/squad/render.py' --project '$TMP/thr' --out '$TMP/outu'"
 
+echo "Model per bot"
+automodel() { python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); print(*(a["model"] for a in d["automations"] if a["bot"]==sys.argv[2]))' "$1" "$2"; }
+check "by default every automation runs the project model" "python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); assert {a[\"model\"] for a in d[\"automations\"]}=={\"claude-opus-5-5\"}' '$TMP/out/automations.yaml'"
+check "by default workers use the project model" "grep -q -- '--model claude-opus-5-5 --worktree' '$TMP/out/bots/dev/SOUL.md' && grep -q -- '--model claude-opus-5-5\`' '$TMP/out/bots/dev/SOUL.md'"
+mkdir -p "$TMP/mod"; cp -R "$KIT/examples/la-douloureuse/.factory" "$TMP/mod/"
+printf 'worker_model: w-model\nmodels:\n  gatekeeper: g-model\n  release: r-model\n' >> "$TMP/mod/.factory/project.yaml"
+check "per-bot models render" "python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outm'"
+check "a listed bot runs its own model" "[ \"\$(automodel '$TMP/outm/automations.yaml' gatekeeper)\" = 'g-model g-model' ] && [ \"\$(automodel '$TMP/outm/automations.yaml' release)\" = r-model ]"
+check "an unlisted bot keeps the project model" "[ \"\$(automodel '$TMP/outm/automations.yaml' dev)\" = claude-opus-5-5 ]"
+check "workers use worker_model" "for r in dev spec tests; do grep -q -- '--model w-model' '$TMP/outm/bots/'\$r/SOUL.md || exit 1; done"
+check "no bot is told to start a worker on a bot model" "! grep -rq -- '--model g-model\|--model r-model' '$TMP/outm/bots'"
+printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\nmodels:\n  foreman: f-model\n' > "$TMP/mod/.factory/project.yaml"
+check "rejects a model for the foreman, which runs no automation" "{ python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outn' 2>&1 || true; } | grep -q 'models names foreman'"
+printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\nmodels: [sonnet]\n' > "$TMP/mod/.factory/project.yaml"
+check "rejects models that is not a mapping" "! python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outo'"
+
 echo "Render refuses a broken profile"
 mkdir -p "$TMP/bad/.factory"
 printf 'repo: not-a-repo\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\n' > "$TMP/bad/.factory/project.yaml"
