@@ -8,6 +8,7 @@ pass=0; fail=0
 ok()  { pass=$((pass + 1)); printf '  \033[32m✓\033[0m %s\n' "$1"; }
 ko()  { fail=$((fail + 1)); printf '  \033[31m✗\033[0m %s\n' "$1"; }
 check() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else ko "$1"; fi; }
+automodel() { python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); print(*(a["model"] for a in d["automations"] if a["bot"]==sys.argv[2]))' "$1" "$2"; }  # models of one bot's automations
 
 echo "Shell scripts"
 for f in "$KIT"/install/*.sh "$KIT"/squad/*.sh "$KIT"/tests/*.sh; do
@@ -57,6 +58,9 @@ echo "Render the blank template"
 mkdir -p "$TMP/tpl"; cp -R "$KIT/templates/.factory" "$TMP/tpl/"
 check "template renders" "python3 '$KIT/squad/render.py' --project '$TMP/tpl' --out '$TMP/out2'"
 check "default policy used" "grep -q 'stored user data' '$TMP/out2/policy.yaml'"
+check "template runs the procedural bots on Sonnet" "[ \"\$(automodel '$TMP/out2/automations.yaml' gatekeeper)\" = 'claude-sonnet-5-5 claude-sonnet-5-5' ] && [ \"\$(automodel '$TMP/out2/automations.yaml' dev)\" = claude-sonnet-5-5 ]"
+check "template keeps the reviewers on the project model" "[ \"\$(automodel '$TMP/out2/automations.yaml' review)\" = claude-opus-5-5 ] && [ \"\$(automodel '$TMP/out2/automations.yaml' spec-review)\" = claude-opus-5-5 ]"
+check "template keeps the workers on the project model" "grep -q -- '--model claude-opus-5-5 --worktree' '$TMP/out2/bots/dev/SOUL.md'"
 check "optional build step skipped cleanly" "sed -i.bak 's/^  build: .*/  build: \"\"/' '$TMP/tpl/.factory/project.yaml' && python3 '$KIT/squad/render.py' --project '$TMP/tpl' --out '$TMP/out3' && grep -q 'npm ci && npm run lint && npm test\`' '$TMP/out3/bots/dev/SOUL.md'"
 
 echo "Bot prefix"
@@ -79,7 +83,6 @@ sed -i.bak 's/^large_diff_lines: 1500/large_diff_lines: lots/' "$TMP/thr/.factor
 check "rejects a non-number threshold" "! python3 '$KIT/squad/render.py' --project '$TMP/thr' --out '$TMP/outu'"
 
 echo "Model per bot"
-automodel() { python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); print(*(a["model"] for a in d["automations"] if a["bot"]==sys.argv[2]))' "$1" "$2"; }
 check "by default every automation runs the project model" "python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); assert {a[\"model\"] for a in d[\"automations\"]}=={\"claude-opus-5-5\"}' '$TMP/out/automations.yaml'"
 check "by default workers use the project model" "grep -q -- '--model claude-opus-5-5 --worktree' '$TMP/out/bots/dev/SOUL.md' && grep -q -- '--model claude-opus-5-5\`' '$TMP/out/bots/dev/SOUL.md'"
 mkdir -p "$TMP/mod"; cp -R "$KIT/examples/la-douloureuse/.factory" "$TMP/mod/"
