@@ -13,6 +13,9 @@ from its first release.
   dedicated WSL2 distro or reuses an existing one.
 - `squad/update.sh` reads its updates from this fork (`vnabet-isagri/agentic-squad`).
 - `install/bootstrap.sh`: an Ubuntu 24.04 WSL2 distro running Orca headless on 127.0.0.1:6770 (not Orca's default 6768, which the Windows Orca app uses).
+- `install/bootstrap.sh` installs [RTK](https://github.com/rtk-ai/rtk) (pinned version, checked checksum, Apache-2.0 edition) and registers its
+  hook in Claude Code, so command output is shortened before it reaches the agents. A distro already installed gets it by running
+  `bootstrap.sh` again, as the update tells you (see "Updating the kit" in the WSL2 docs).
 - `install/wsl-setup.sh`: turns on systemd in a WSL2 distro and, unless told otherwise, cuts it off from
   Windows (no `/mnt/c`, no Windows programs).
 - `install/wsl-keepalive.ps1`: a per-user scheduled task that keeps the distro awake, so the squad

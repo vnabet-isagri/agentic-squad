@@ -20,7 +20,8 @@ The install asks which distro the squad lives in:
   `wsl --install -d Ubuntu-24.04 --name agentic-squad --no-launch`. The bots live apart from your
   other Linux work. This is the safe choice.
 - **An existing one.** It must be **Ubuntu 24.04 on WSL 2**. The install adds the `orca` user,
-  `/opt/orca-server`, `gh` and Claude Code to it, and an Orca service. Your own files and users
+  `/opt/orca-server`, `gh`, Claude Code, RTK (it shortens command output, so the agents use fewer
+  tokens) and an Orca service. Your own files and users
   stay where they are.
 
 If a distro with the chosen name already exists, it is reused, not recreated. Every install step
@@ -94,3 +95,12 @@ app, and Orca would report "unexpected E2EE handshake frame" instead of "cannot 
 `squad/update.sh` reads the kit from this fork (`vnabet-isagri/agentic-squad`: its latest
 release, or its `main` branch). Set `KIT_SOURCE` to read from another repo. Merge your changes into
 that branch first: the update installs what is there.
+
+**New tool in the install (RTK, for example).** The update tells you that `install/` changed:
+run `bootstrap.sh` again, from the updated kit, as root. It only does what is missing, so a distro
+that is already installed gets the new tool without being rebuilt. Pass your `model` from
+`.factory/project.yaml` as `SQUAD_MODEL`, or the script resets Claude Code's default model:
+
+```sh
+wsl.exe -d <distro> -u root -- env SQUAD_MODEL=<your model> bash /home/orca/agentic-squad/install/bootstrap.sh
+```
