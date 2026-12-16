@@ -61,8 +61,8 @@ check "default policy used" "grep -q 'stored user data' '$TMP/out2/policy.yaml'"
 check "template runs every bot on Sonnet" "python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); assert len(d[\"automations\"])==10 and {a[\"model\"] for a in d[\"automations\"]}=={\"claude-sonnet-5-5\"}' '$TMP/out2/automations.yaml'"
 check "template runs every worker on Sonnet at high effort" "for r in spec tests dev release; do grep -q -- '--model claude-sonnet-5-5 --effort high' '$TMP/out2/bots/'\$r/SOUL.md || exit 1; done"
 autoeffort() { python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); print(*(a.get("effort","-") for a in d["automations"] if a["bot"]==sys.argv[2]))' "$1" "$2"; }  # efforts of one bot's automations
-check "template runs the bots that hand work to a worker at medium effort" "for b in spec tests dev; do [ \"\$(autoeffort '$TMP/out2/automations.yaml' \$b)\" = medium ] || exit 1; done"
-check "template runs the bots that do the work themselves at high effort" "for b in discovery po spec-review review release; do [ \"\$(autoeffort '$TMP/out2/automations.yaml' \$b)\" = high ] || exit 1; done && [ \"\$(autoeffort '$TMP/out2/automations.yaml' gatekeeper)\" = 'high high' ]"
+check "template runs the bots that hand work to a worker, and release, at medium effort" "for b in spec tests dev release; do [ \"\$(autoeffort '$TMP/out2/automations.yaml' \$b)\" = medium ] || exit 1; done"
+check "template runs the bots that do the work themselves at high effort" "for b in discovery po spec-review review; do [ \"\$(autoeffort '$TMP/out2/automations.yaml' \$b)\" = high ] || exit 1; done && [ \"\$(autoeffort '$TMP/out2/automations.yaml' gatekeeper)\" = 'high high' ]"
 check "no effort set, none written" "[ \"\$(autoeffort '$TMP/out/automations.yaml' dev)\" = - ]"
 check "optional build step skipped cleanly" "sed -i.bak 's/^  build: .*/  build: \"\"/' '$TMP/tpl/.factory/project.yaml' && python3 '$KIT/squad/render.py' --project '$TMP/tpl' --out '$TMP/out3' && grep -q 'npm ci && npm run lint && npm test\`' '$TMP/out3/bots/dev/SOUL.md'"
 

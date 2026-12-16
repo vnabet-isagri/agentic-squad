@@ -28,7 +28,8 @@ model: claude-sonnet-5-5          # the default model, for every bot run and eve
 #
 # A bot's own runs: its model (default: `model`) and effort. A bot that starts a worker (spec, tests, dev)
 # only hands the work over, so it stays at medium. The others do the real work themselves, in their own
-# run, so they think harder. To put a bot on another model: `models: {dev: claude-opus-5-5}`.
+# run, so they think harder, except release, which follows a fixed procedure and stays at medium.
+# To put a bot on another model: `models: {dev: claude-opus-5-5}`.
 efforts:
   discovery: high
   po: high
@@ -38,7 +39,7 @@ efforts:
   tests: medium
   dev: medium
   review: high
-  release: high                   # merges, tags and publishes itself; its worker is only for the tag
+  release: medium                 # merges, tags and publishes by a checked procedure, after your Go
 # The workers a bot starts to do the heavy work: write the spec, the tests, the code. Each has its own
 # model (default: `worker_model`, else `model`) and effort.
 workers:
