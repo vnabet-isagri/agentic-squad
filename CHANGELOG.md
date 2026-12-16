@@ -22,7 +22,7 @@ from its first release.
   workers the spec, tests, dev and release bots start. All are optional and default to `model` and
   the agent's default effort. The template runs everything on Sonnet: the bots that hand work to a
   worker (spec, tests, dev) and release at medium effort, the bots that do the work themselves at
-  high, and every worker at high.
+  high, and the workers at high (release's, which only tags, at low).
 - A docs page, "Local install on WSL2".
 - `.gitattributes`: shell scripts are always checked out with LF line endings.
 - The `factory-guard` CI check: each bot stays in its lane. On a squad branch, a commit without

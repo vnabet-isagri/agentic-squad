@@ -46,7 +46,7 @@ workers:
   spec: {model: claude-sonnet-5-5, effort: high}
   tests: {model: claude-sonnet-5-5, effort: high}
   dev: {model: claude-sonnet-5-5, effort: high}
-  release: {model: claude-sonnet-5-5, effort: high}  # only if it starts one, to tag
+  release: {model: claude-sonnet-5-5, effort: low}  # only if it starts one, just to tag: nothing to think about
 
 # --- The code -----------------------------------------------------------------
 paths:
