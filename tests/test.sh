@@ -46,6 +46,7 @@ check "render succeeds" "python3 '$KIT/squad/render.py' --project '$TMP/ld' --ou
 check "10 bots rendered" "[ \$(ls -d '$TMP'/out/bots/*/ | wc -l) -eq 10 ]"
 check "no placeholder left" "! grep -rn '{{' '$TMP/out'"
 check "bots write in French" "grep -q 'You write \*\*in French\*\*' '$TMP/out/bots/dev/SOUL.md'"
+check "the foreman compares with the repo's own files before asking for a change" "grep -q 'Compare before you ask' '$TMP/out/bots/foreman/SOUL.md' && grep -q 'current file in \`/home/orca/projects/la-douloureuse\`' '$TMP/out/bots/foreman/SOUL.md'"
 check "COMMON appended to roles" "grep -q 'Rules shared by the whole squad' '$TMP/out/bots/review/SOUL.md'"
 check "foreman has no COMMON" "! grep -q 'Rules shared by the whole squad' '$TMP/out/bots/foreman/SOUL.md'"
 check "dev runs every project command" "grep -q 'pnpm install --frozen-lockfile && pnpm check && pnpm test && pnpm build' '$TMP/out/bots/dev/SOUL.md'"
