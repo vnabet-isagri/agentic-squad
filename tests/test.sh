@@ -58,12 +58,11 @@ echo "Render the blank template"
 mkdir -p "$TMP/tpl"; cp -R "$KIT/templates/.factory" "$TMP/tpl/"
 check "template renders" "python3 '$KIT/squad/render.py' --project '$TMP/tpl' --out '$TMP/out2'"
 check "default policy used" "grep -q 'stored user data' '$TMP/out2/policy.yaml'"
-check "template runs the procedural bots on Sonnet" "[ \"\$(automodel '$TMP/out2/automations.yaml' gatekeeper)\" = 'claude-sonnet-5-5 claude-sonnet-5-5' ] && [ \"\$(automodel '$TMP/out2/automations.yaml' dev)\" = claude-sonnet-5-5 ]"
-check "template keeps the reviewers on the project model" "[ \"\$(automodel '$TMP/out2/automations.yaml' review)\" = claude-opus-5-5 ] && [ \"\$(automodel '$TMP/out2/automations.yaml' spec-review)\" = claude-opus-5-5 ]"
-check "template keeps the workers on the project model" "grep -q -- '--model claude-opus-5-5 --worktree' '$TMP/out2/bots/dev/SOUL.md'"
+check "template runs every bot on Sonnet" "python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); assert len(d[\"automations\"])==10 and {a[\"model\"] for a in d[\"automations\"]}=={\"claude-sonnet-5-5\"}' '$TMP/out2/automations.yaml'"
+check "template runs every worker on Sonnet at high effort" "for r in spec tests dev release; do grep -q -- '--model claude-sonnet-5-5 --effort high' '$TMP/out2/bots/'\$r/SOUL.md || exit 1; done"
 autoeffort() { python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); print(*(a.get("effort","-") for a in d["automations"] if a["bot"]==sys.argv[2]))' "$1" "$2"; }  # efforts of one bot's automations
-check "template runs the Sonnet bots at high effort" "[ \"\$(autoeffort '$TMP/out2/automations.yaml' gatekeeper)\" = 'high high' ] && [ \"\$(autoeffort '$TMP/out2/automations.yaml' dev)\" = high ]"
-check "template leaves the reviewers at the default effort" "[ \"\$(autoeffort '$TMP/out2/automations.yaml' review)\" = - ] && [ \"\$(autoeffort '$TMP/out2/automations.yaml' spec-review)\" = - ]"
+check "template runs the bots at medium effort" "[ \"\$(autoeffort '$TMP/out2/automations.yaml' gatekeeper)\" = 'medium medium' ] && [ \"\$(autoeffort '$TMP/out2/automations.yaml' dev)\" = medium ]"
+check "template runs the two reviewers at high effort" "[ \"\$(autoeffort '$TMP/out2/automations.yaml' review)\" = high ] && [ \"\$(autoeffort '$TMP/out2/automations.yaml' spec-review)\" = high ]"
 check "no effort set, none written" "[ \"\$(autoeffort '$TMP/out/automations.yaml' dev)\" = - ]"
 check "optional build step skipped cleanly" "sed -i.bak 's/^  build: .*/  build: \"\"/' '$TMP/tpl/.factory/project.yaml' && python3 '$KIT/squad/render.py' --project '$TMP/tpl' --out '$TMP/out3' && grep -q 'npm ci && npm run lint && npm test\`' '$TMP/out3/bots/dev/SOUL.md'"
 
@@ -106,6 +105,24 @@ printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel
 check "an effort reaches only its bot" "python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outg' && [ \"\$(autoeffort '$TMP/outg/automations.yaml' dev)\" = max ] && [ \"\$(autoeffort '$TMP/outg/automations.yaml' po)\" = - ]"
 printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\nmodels: [sonnet]\n' > "$TMP/mod/.factory/project.yaml"
 check "rejects models that is not a mapping" "! python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outo'"
+
+echo "Model per worker"
+profile() { printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\n%b' "$1" > "$TMP/mod/.factory/project.yaml"; }
+profile 'workers:\n  dev: {model: d-model, effort: max}\n  spec: {effort: low}\n'
+check "per-worker settings render" "python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outw'"
+check "a worker gets its own model and effort" "grep -q -- '--model d-model --effort max --worktree' '$TMP/outw/bots/dev/SOUL.md'"
+check "a worker with only an effort keeps the project model" "grep -q -- '--model m --effort low --worktree' '$TMP/outw/bots/spec/SOUL.md'"
+check "an unlisted worker has no effort" "grep -q -- '--model m --worktree' '$TMP/outw/bots/tests/SOUL.md'"
+check "the shared rule follows each bot's own worker setting" "grep -q -- '--model d-model --effort max\`' '$TMP/outw/bots/dev/SOUL.md' && grep -q -- '--agent claude --model m\`' '$TMP/outw/bots/po/SOUL.md'"
+check "no placeholder left in the workers' bots" "! grep -rn '{{' '$TMP/outw/bots'"
+profile 'workers:\n  foreman: {effort: low}\n'
+check "rejects a worker setting for the foreman" "{ python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outx' 2>&1 || true; } | grep -q 'workers names foreman'"
+profile 'workers:\n  dev: {effort: turbo}\n'
+check "rejects an unknown worker effort" "{ python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outy' 2>&1 || true; } | grep -q 'workers must map'"
+profile 'workers:\n  dev: {speed: fast}\n'
+check "rejects an unknown worker key" "{ python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outz' 2>&1 || true; } | grep -q 'workers must map'"
+profile 'workers:\n  dev: {model: ""}\n'
+check "rejects an empty worker model" "{ python3 '$KIT/squad/render.py' --project '$TMP/mod' --out '$TMP/outa' 2>&1 || true; } | grep -q 'workers must map'"
 
 echo "Render refuses a broken profile"
 mkdir -p "$TMP/bad/.factory"

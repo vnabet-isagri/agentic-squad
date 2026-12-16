@@ -52,6 +52,15 @@ def load_project(path):
     efforts = data.get("efforts") or {}
     if not isinstance(efforts, dict) or not all(e in EFFORTS for e in efforts.values()):
         fail(f"{path}: efforts must map a bot to one of {', '.join(EFFORTS)}, got {efforts!r}")
+    workers = data.get("workers") or {}
+    if not isinstance(workers, dict) or not all(
+        isinstance(w, dict)
+        and set(w) <= {"model", "effort"}
+        and ("model" not in w or str(w["model"] or "").strip())
+        and w.get("effort", "high") in EFFORTS
+        for w in workers.values()
+    ):
+        fail(f"{path}: workers must map a bot to {{model: <name>, effort: <{'|'.join(EFFORTS)}>}} (both optional), got {workers!r}")
     return data
 
 
@@ -59,6 +68,13 @@ def bot_name(p, role):
     """A role's bot name: `<bot_prefix>-<role>`, or just the role without a prefix."""
     prefix = p.get("bot_prefix") or ""
     return f"{prefix}-{role}" if prefix else role
+
+
+def worker_flags(p, role, default_model):
+    """The model and effort flags a bot passes to the workers it starts."""
+    w = (p.get("workers") or {}).get(role) or {}
+    flags = f"--model {w.get('model') or default_model}"
+    return flags + (f" --effort {w['effort']}" if w.get("effort") else "")
 
 
 def variables(p, clone, squad_home, kit):
@@ -78,6 +94,7 @@ def variables(p, clone, squad_home, kit):
         "agent": p["agent"],
         "model": p["model"],
         "worker_model": p.get("worker_model") or p["model"],
+        "worker_flags": "",  # set per bot in main(): the workers' model and effort differ by bot
         "specs": paths.get("specs") or "specs/",
         "tests": paths.get("tests") or "tests/",
         "protected": ", ".join(f"`{x}`" for x in protected),
@@ -125,16 +142,23 @@ def main():
     clone = a.clone or str(a.project.resolve())
     v = variables(p, clone, str(a.out), a.kit)
 
+    roles = sorted(d.name for d in (here / "bots").iterdir() if d.is_dir())
+    can_start_workers = set(roles) - {"foreman"}
+    unknown = sorted(set(p.get("workers") or {}) - can_start_workers)
+    if unknown:
+        fail(f"{project_file}: workers names {', '.join(unknown)}, which is not a bot that starts workers "
+             f"(bots: {', '.join(sorted(can_start_workers))})")
+
     out = a.out
     if (out / "bots").exists():
         shutil.rmtree(out / "bots")
     (out / "bots").mkdir(parents=True, exist_ok=True)
 
-    common = fill((here / "bots" / "COMMON.md").read_text(), v, "COMMON.md")
-    roles = sorted(d.name for d in (here / "bots").iterdir() if d.is_dir())
     for role in roles:
-        soul = fill((here / "bots" / role / "SOUL.md").read_text(), v, f"bots/{role}/SOUL.md")
+        vr = {**v, "worker_flags": worker_flags(p, role, v["worker_model"])}
+        soul = fill((here / "bots" / role / "SOUL.md").read_text(), vr, f"bots/{role}/SOUL.md")
         if role != "foreman":
+            common = fill((here / "bots" / "COMMON.md").read_text(), vr, "COMMON.md")
             soul = soul.rstrip() + "\n\n" + common
         (out / "bots" / bot_name(p, role)).mkdir()
         (out / "bots" / bot_name(p, role) / "SOUL.md").write_text(soul)

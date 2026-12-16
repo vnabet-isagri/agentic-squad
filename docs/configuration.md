@@ -24,9 +24,10 @@ bots' instructions again from the kit and your files, and updates the automation
 | `bot_prefix` | Optional. Several squads in one distro? With `shop`, the bots are `shop-foreman`, `shop-po`, `shop-dev`… |
 | `large_diff_lines` | Optional, 1000 by default. A PR whose diff is bigger than this, generated files and lockfiles aside, waits for your decision before release. |
 | `agent`, `model` | The agent CLI and the default model of every bot and worker. |
-| `worker_model` | Optional, `model` by default. The model of the workers the spec, tests and dev bots start: they do the heavy reading, writing and testing. |
+| `worker_model` | Optional, `model` by default. The default model of every worker. |
+| `workers` | Optional. The workers a bot starts do the heavy reading, writing and testing, so each can be tuned on its own: `dev: {model: claude-sonnet-5-5, effort: high}`. Both keys are optional: the model defaults to `worker_model`, and with no effort the agent's default applies. Any bot but the foreman can be listed, which in practice means spec, tests, dev and, to tag a release, release. |
 | `models` | Optional. The model of a bot's own runs, by bot: `gatekeeper: claude-sonnet-5-5`. Any bot that runs an automation can be listed; the foreman can't, it has none. Bots not listed use `model`. Only the scheduled runs follow it: a chat you open yourself with a bot uses the default model of the distro. |
-| `efforts` | Optional. The reasoning effort of a bot's own runs, by bot: `gatekeeper: high`. One of `low`, `medium`, `high`, `xhigh`, `max`, and the model must support it. Same rules as `models`. A bot left out runs at the agent's default effort, `medium` for Claude. The workers always run at the default. |
+| `efforts` | Optional. The reasoning effort of a bot's own runs, by bot: `gatekeeper: high`. One of `low`, `medium`, `high`, `xhigh`, `max`, and the model must support it. Same rules as `models`. A bot left out runs at the agent's default effort, `medium` for Claude. Workers have their own setting, `workers`. |
 | `paths.specs`, `paths.tests` | Where specs and tests live. Each has one owner: only the spec bot writes specs, only the tests bot writes tests. |
 | `paths.protected` | Paths no bot ever edits. The CI workflows and `.factory/` itself are protected by default. |
 | `commands` | `install`, `check`, `test`, `build`, run from the repo root. `test` is required; leave the others empty if you have none. |
