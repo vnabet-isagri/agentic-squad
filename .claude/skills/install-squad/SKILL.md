@@ -82,7 +82,7 @@ EOF
 ```
 
 Stop if it is not Ubuntu 24.04. For an existing distro, tell the user what step 3 will do to it
-(installs `orca`, `gh`, Claude Code and the Orca service, creates the `orca` user) and ask whether
+(installs `orca`, `gh`, Claude Code, RTK and the Orca service, creates the `orca` user) and ask whether
 to isolate it from Windows (step 3): that changes the whole distro, so default to **no** here.
 
 Then check the client side yourself and report:
@@ -147,7 +147,7 @@ wsl.exe --terminate <distro>
 wsl.exe -d <distro> -u root -- systemctl is-system-running                            # "running" (or "degraded") is fine
 ```
 
-**Bootstrap it** (installs the packages, the `orca` user, Orca, Claude Code and the Orca service on
+**Bootstrap it** (installs the packages, the `orca` user, Orca, Claude Code, RTK and the Orca service on
 `127.0.0.1:6770`; takes a few minutes):
 
 ```sh

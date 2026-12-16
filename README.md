@@ -86,7 +86,7 @@ Commits and code stay in English.
 ## What's in the kit
 
 ```
-install/     wsl-setup.sh (WSL2 settings), bootstrap.sh (Orca, Claude Code, gh), gh-login.sh (the bots' GitHub token)
+install/     wsl-setup.sh (WSL2 settings), bootstrap.sh (Orca, Claude Code, RTK, gh), gh-login.sh (the bots' GitHub token)
 squad/       the bots' instructions, labels, automations, and the scripts that render them for a repo
 templates/   what goes into your repo: .factory/, the factory-guard CI check, issue templates
 examples/    la-douloureuse: the demo project the kit was built and tested on

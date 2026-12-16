@@ -40,7 +40,7 @@ The kit was copied into this distro at install time. Its source may have moved o
    **Compare before you ask.** The script flags a section as soon as the kit changed there, not when the repo is behind. For each item, read the repo's current file in `{{clone}}` (the sync just pulled it) and list only what it lacks or does differently. When the repo already has it, say so. The values the squad really runs on come from the repo's `.factory/project.yaml`, never from the kit's template.
    - **Files of the repo** (section "Your repo"): never commit them yourself, they are protected paths. Give {{owner}} each file that differs from the kit's, and the change in it.
    - **The profile** (section "Your profile"): the new options, from the changelog, that the repo's `.factory/project.yaml` doesn't have yet, if {{owner}} wants them.
-   - **The distro** (section "The distro"): `install/bootstrap.sh` changed; it runs as root, so {{owner}} runs it.
+   - **The distro** (section "The distro"): `install/bootstrap.sh` changed (a new tool, a new version of one); it runs as root, so {{owner}} runs it, from Windows: `wsl.exe -d <distro> -u root -- env SQUAD_MODEL={{model}} bash {{kit}}/install/bootstrap.sh`. It is safe to run again and only does what is missing, so nothing is rebuilt. Give that exact command: without `SQUAD_MODEL`, the script resets Claude Code's default model.
 
 If the sync fails after an update, tell {{owner}} and give the backup's path: moving it back in place restores the previous kit.
 

@@ -23,6 +23,8 @@ check "no instruction sends users to 127.0.0.1:6768" "! grep -rIn '127.0.0.1:676
 check "keep-alive script registers and removes a per-user scheduled task" "grep -q 'Register-ScheduledTask' '$KIT/install/wsl-keepalive.ps1' && grep -q 'Unregister-ScheduledTask' '$KIT/install/wsl-keepalive.ps1' && grep -q 'param(' '$KIT/install/wsl-keepalive.ps1'"
 check "the install skill uses the keep-alive script and the inwsl helper" "grep -q 'wsl-keepalive.ps1' '$KIT/.claude/skills/install-squad/SKILL.md' && grep -q 'inwsl()' '$KIT/.claude/skills/install-squad/SKILL.md'"
 check "bootstrap stops when systemd is not running" "grep -q '/run/systemd/system' '$KIT/install/bootstrap.sh'"
+check "bootstrap installs a pinned, checksummed RTK and registers its hook for the orca user" "grep -q '^RTK_VERSION=\"[0-9.]*\"' '$KIT/install/bootstrap.sh' && grep -q '^RTK_SHA256_X64=\"[0-9a-f]\{64\}\"' '$KIT/install/bootstrap.sh' && grep -q '^RTK_SHA256_ARM64=\"[0-9a-f]\{64\}\"' '$KIT/install/bootstrap.sh' && grep -q 'rtk init -g --agent claude --auto-patch' '$KIT/install/bootstrap.sh'"
+check "the foreman gives the command to run bootstrap again after an update" "grep -q 'SQUAD_MODEL={{model}} bash {{kit}}/install/bootstrap.sh' '$KIT/squad/bots/foreman/SOUL.md'"
 check "shell scripts are forced to LF" "grep -q '^\*\.sh text eol=lf' '$KIT/.gitattributes'"
 check "no Tailscale left in the kit's instructions and docs" "! grep -rIiE 'tailscale|tailnet' '$KIT/install' '$KIT/squad' '$KIT/templates' '$KIT/.claude' '$KIT/docs' '$KIT/README.md' '$KIT/SECURITY.md'"
 check "update.sh reads from the fork" "grep -q 'KIT_SOURCE:-vnabet-isagri/agentic-squad' '$KIT/squad/update.sh'"

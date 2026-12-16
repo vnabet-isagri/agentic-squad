@@ -15,6 +15,11 @@ set -euo pipefail
 ORCA_VERSION="1.4.308"
 ORCA_SHA256_X64="c26a4e9a168b1d57b18cf6de91e39fe30b6225bca68c266c59e4e8e6e48e55ad"
 ORCA_SHA256_ARM64="81a13ab80d1de43b91ccc1bb713c7da0c431f8d058603a1eb78ebb6e870a23b2"
+# RTK shortens command output before it reaches the agent (fewer tokens). The Apache-2.0 edition
+# (rtk-oss) has all the filters and the hook; the proxy daemon and the pipeline engine are not needed.
+RTK_VERSION="1.4.0"
+RTK_SHA256_X64="73a40ba6c7a1c4d2dc92f59976dfb043203e52d714d20efc906297a254a7a838"
+RTK_SHA256_ARM64="0e36be83aaffe3e7d035547b5c7bd496c27c9b1d0956353ed47fcae39f9f3f08"
 ORCA_USER="orca"
 # Not Orca's default (6768): the Windows Orca app listens there itself, and a client would mix the two up.
 ORCA_PORT="6770"
@@ -111,7 +116,26 @@ fi
 sudo -u "$ORCA_USER" -H env SQUAD_MODEL="$SQUAD_MODEL" bash -c \
   'mkdir -p "$HOME/.claude"; f="$HOME/.claude/settings.json"; [ -f "$f" ] || echo "{}" > "$f"; tmp=$(mktemp) && jq --arg m "$SQUAD_MODEL" ".model = \$m" "$f" > "$tmp" && mv "$tmp" "$f"'
 
-# --- 7. Orca service (listens on 127.0.0.1 only) -----------------------------
+# --- 7. RTK: shorter command output for Claude Code (pinned version, checked checksum) ---
+if [ "$(rtk --version 2>/dev/null || true)" != "rtk $RTK_VERSION" ]; then
+  log "RTK v$RTK_VERSION"
+  case "$(uname -m)" in   # the architecture was already checked with Orca's
+    x86_64)  target=x86_64-unknown-linux-musl;  sha="$RTK_SHA256_X64" ;;
+    aarch64) target=aarch64-unknown-linux-musl; sha="$RTK_SHA256_ARM64" ;;
+  esac
+  tmp="$(mktemp -d)"
+  curl -fsSL -o "$tmp/rtk.tar.gz" \
+    "https://github.com/rtk-ai/rtk/releases/download/v$RTK_VERSION/rtk-oss-$target.tar.gz"
+  echo "$sha  $tmp/rtk.tar.gz" | sha256sum --check --quiet
+  tar -xzf "$tmp/rtk.tar.gz" -C "$tmp" rtk
+  install -m 0755 "$tmp/rtk" /usr/local/bin/rtk   # on every user's PATH: the hook calls it by name
+  rm -rf "$tmp"
+fi
+# Register RTK's hook in Claude Code's settings.json. It adds to the hooks Orca wrote and changes
+# nothing when it is already there. Telemetry stays off (it is opt-in).
+sudo -u "$ORCA_USER" -H bash -c 'rtk init -g --agent claude --auto-patch </dev/null' >/dev/null
+
+# --- 8. Orca service (listens on 127.0.0.1 only) -----------------------------
 log "Orca service on $ORCA_BIND:$ORCA_PORT"
 as_orca "orca-ide serve service install --port $ORCA_PORT --bind $ORCA_BIND --pairing-address $ORCA_BIND --command /opt/orca-server/bin/orca-ide"
 for _ in $(seq 1 30); do as_orca 'orca-ide status' >/dev/null 2>&1 && break; sleep 2; done
