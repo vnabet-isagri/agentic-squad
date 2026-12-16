@@ -46,19 +46,40 @@ def load_project(path):
     lines = data.get("large_diff_lines", 1000)
     if isinstance(lines, bool) or not isinstance(lines, int) or lines < 1:
         fail(f"{path}: large_diff_lines must be a positive whole number, got {lines!r}")
-    models = data.get("models") or {}
-    if not isinstance(models, dict) or not all(str(m or "").strip() for m in models.values()):
-        fail(f"{path}: models must map a bot to a model name, got {models!r}")
-    efforts = data.get("efforts") or {}
-    if not isinstance(efforts, dict) or not all(e in EFFORTS for e in efforts.values()):
-        fail(f"{path}: efforts must map a bot to one of {', '.join(EFFORTS)}, got {efforts!r}")
+    for old in ("models", "efforts"):
+        if old in data:
+            fail(f"{path}: `{old}:` is now part of `bots:`, which takes a model and an effort per bot, "
+                 f"like `workers:`. Example: bots: {{dev: {{model: <name>, effort: medium}}}}")
+    for key in ("bots", "workers"):
+        check_settings(path, data, key)
     return data
+
+
+def check_settings(path, data, key):
+    """`key` maps a bot to {model: <name>, effort: <level>}, both optional."""
+    listed = data.get(key) or {}
+    if not isinstance(listed, dict) or not all(
+        isinstance(s, dict)
+        and set(s) <= {"model", "effort"}
+        and ("model" not in s or str(s["model"] or "").strip())
+        and s.get("effort", "high") in EFFORTS
+        for s in listed.values()
+    ):
+        fail(f"{path}: {key} must map a bot to {{model: <name>, effort: <{'|'.join(EFFORTS)}>}} "
+             f"(both optional), got {listed!r}")
 
 
 def bot_name(p, role):
     """A role's bot name: `<bot_prefix>-<role>`, or just the role without a prefix."""
     prefix = p.get("bot_prefix") or ""
     return f"{prefix}-{role}" if prefix else role
+
+
+def worker_flags(p, role, default_model):
+    """The model and effort flags a bot passes to the workers it starts."""
+    w = (p.get("workers") or {}).get(role) or {}
+    flags = f"--model {w.get('model') or default_model}"
+    return flags + (f" --effort {w['effort']}" if w.get("effort") else "")
 
 
 def variables(p, clone, squad_home, kit):
@@ -78,6 +99,7 @@ def variables(p, clone, squad_home, kit):
         "agent": p["agent"],
         "model": p["model"],
         "worker_model": p.get("worker_model") or p["model"],
+        "worker_flags": "",  # set per bot in main(): the workers' model and effort differ by bot
         "specs": paths.get("specs") or "specs/",
         "tests": paths.get("tests") or "tests/",
         "protected": ", ".join(f"`{x}`" for x in protected),
@@ -125,16 +147,23 @@ def main():
     clone = a.clone or str(a.project.resolve())
     v = variables(p, clone, str(a.out), a.kit)
 
+    roles = sorted(d.name for d in (here / "bots").iterdir() if d.is_dir())
+    can_start_workers = set(roles) - {"foreman"}
+    unknown = sorted(set(p.get("workers") or {}) - can_start_workers)
+    if unknown:
+        fail(f"{project_file}: workers names {', '.join(unknown)}, which is not a bot that starts workers "
+             f"(bots: {', '.join(sorted(can_start_workers))})")
+
     out = a.out
     if (out / "bots").exists():
         shutil.rmtree(out / "bots")
     (out / "bots").mkdir(parents=True, exist_ok=True)
 
-    common = fill((here / "bots" / "COMMON.md").read_text(), v, "COMMON.md")
-    roles = sorted(d.name for d in (here / "bots").iterdir() if d.is_dir())
     for role in roles:
-        soul = fill((here / "bots" / role / "SOUL.md").read_text(), v, f"bots/{role}/SOUL.md")
+        vr = {**v, "worker_flags": worker_flags(p, role, v["worker_model"])}
+        soul = fill((here / "bots" / role / "SOUL.md").read_text(), vr, f"bots/{role}/SOUL.md")
         if role != "foreman":
+            common = fill((here / "bots" / "COMMON.md").read_text(), vr, "COMMON.md")
             soul = soul.rstrip() + "\n\n" + common
         (out / "bots" / bot_name(p, role)).mkdir()
         (out / "bots" / bot_name(p, role) / "SOUL.md").write_text(soul)
@@ -144,20 +173,19 @@ def main():
         if name.endswith(".yaml"):
             data = yaml.safe_load(text)  # must still parse once filled
             if name == "automations.yaml":
-                models = p.get("models") or {}
-                efforts = p.get("efforts") or {}
+                bots = p.get("bots") or {}
                 with_automation = {a["bot"] for a in data["automations"]}
-                for key, listed in (("models", models), ("efforts", efforts)):
-                    unknown = sorted(set(listed) - with_automation)
-                    if unknown:
-                        fail(f"{project_file}: {key} names {', '.join(unknown)}, which run no automation "
-                             f"(bots with one: {', '.join(sorted(with_automation))})")
+                unknown = sorted(set(bots) - with_automation)
+                if unknown:
+                    fail(f"{project_file}: bots names {', '.join(unknown)}, which run no automation "
+                         f"(bots with one: {', '.join(sorted(with_automation))})")
                 for auto in data["automations"]:
                     if auto["bot"] not in roles:
                         fail(f"automations.yaml: unknown bot {auto['bot']!r}")
-                    auto["model"] = models.get(auto["bot"]) or data["defaults"]["model"]
-                    if auto["bot"] in efforts:  # left out, the agent's own default effort applies
-                        auto["effort"] = efforts[auto["bot"]]
+                    s = bots.get(auto["bot"]) or {}
+                    auto["model"] = s.get("model") or data["defaults"]["model"]
+                    if s.get("effort"):  # left out, the agent's own default effort applies
+                        auto["effort"] = s["effort"]
                     auto["bot"] = bot_name(p, auto["bot"])
                 header = "# Rendered by squad/render.py for " + p["repo"] + ". Edit the kit, not this file.\n"
                 text = header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=200)
