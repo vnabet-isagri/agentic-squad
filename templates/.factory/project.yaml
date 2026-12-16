@@ -22,26 +22,25 @@ large_diff_lines: 1000            # a PR bigger than this (generated files and l
 agent: claude                     # the agent CLI every bot and worker runs (`orca agent installed` lists them)
 model: claude-sonnet-5-5          # the default model, for every bot run and every worker
 
-# Tune each bot and each worker on its own. Left out, a bot uses `model` and the agent's default effort
-# (medium for Claude). Effort is one of low, medium, high, xhigh, max. The foreman runs no automation
-# and starts no worker, so it can't be listed in these blocks.
+# Tune each bot and each worker on its own, with a model and an effort. Both are optional: left out, a bot
+# uses `model` and the agent's default effort (medium for Claude). Effort is one of low, medium, high,
+# xhigh, max. The foreman runs no automation and starts no worker, so it can't be listed in these blocks.
 #
-# A bot's own runs: its model (default: `model`) and effort. A bot that starts a worker (spec, tests, dev)
-# only hands the work over, so it stays at medium. The others do the real work themselves, in their own
-# run, so they think harder, except release, which follows a fixed procedure and stays at medium.
-# To put a bot on another model: `models: {dev: claude-opus-5-5}`.
-efforts:
-  discovery: high
-  po: high
-  spec: medium
-  spec-review: high
-  gatekeeper: high
-  tests: medium
-  dev: medium
-  review: high
-  release: medium                 # merges, tags and publishes by a checked procedure, after your Go
-# The workers a bot starts to do the heavy work: write the spec, the tests, the code. Each has its own
-# model (default: `worker_model`, else `model`) and effort.
+# A bot's own runs. A bot that starts a worker (spec, tests, dev) only hands the work over, so it stays
+# at medium. The others do the real work themselves, in their own run, so they think harder, except
+# release, which follows a fixed procedure and stays at medium.
+bots:
+  discovery: {model: claude-sonnet-5-5, effort: high}
+  po: {model: claude-sonnet-5-5, effort: high}
+  spec: {model: claude-sonnet-5-5, effort: medium}
+  spec-review: {model: claude-sonnet-5-5, effort: high}
+  gatekeeper: {model: claude-sonnet-5-5, effort: high}
+  tests: {model: claude-sonnet-5-5, effort: medium}
+  dev: {model: claude-sonnet-5-5, effort: medium}
+  review: {model: claude-sonnet-5-5, effort: high}
+  release: {model: claude-sonnet-5-5, effort: medium}  # merges, tags and publishes by a checked procedure, after your Go
+# The workers a bot starts to do the heavy work: write the spec, the tests, the code. Their model, when
+# left out, is `worker_model`, else `model`.
 workers:
   spec: {model: claude-sonnet-5-5, effort: high}
   tests: {model: claude-sonnet-5-5, effort: high}

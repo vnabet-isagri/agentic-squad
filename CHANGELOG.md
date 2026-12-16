@@ -17,12 +17,12 @@ from its first release.
   Windows (no `/mnt/c`, no Windows programs).
 - `install/wsl-keepalive.ps1`: a per-user scheduled task that keeps the distro awake, so the squad
   keeps running when no terminal is open.
-- A model and a reasoning effort per bot and per worker, in `.factory/project.yaml`: `models:` and
-  `efforts:` for a bot's scheduled runs, `workers:` (and `worker_model:` as their default) for the
-  workers the spec, tests, dev and release bots start. All are optional and default to `model` and
-  the agent's default effort. The template runs everything on Sonnet: the bots that hand work to a
-  worker (spec, tests, dev) and release at medium effort, the bots that do the work themselves at
-  high, and the workers at high (release's, which only tags, at low).
+- A model and a reasoning effort per bot and per worker, in `.factory/project.yaml`: `bots:` for a
+  bot's scheduled runs, `workers:` (and `worker_model:` as their default) for the workers the spec,
+  tests, dev and release bots start. All are optional and default to `model` and the agent's default
+  effort. The template runs everything on Sonnet: the bots that hand work to a worker (spec, tests,
+  dev) and release at medium effort, the bots that do the work themselves at high, and the workers at
+  high (release's, which only tags, at low).
 - A docs page, "Local install on WSL2".
 - `.gitattributes`: shell scripts are always checked out with LF line endings.
 - The `factory-guard` CI check: each bot stays in its lane. On a squad branch, a commit without

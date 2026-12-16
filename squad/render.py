@@ -46,22 +46,27 @@ def load_project(path):
     lines = data.get("large_diff_lines", 1000)
     if isinstance(lines, bool) or not isinstance(lines, int) or lines < 1:
         fail(f"{path}: large_diff_lines must be a positive whole number, got {lines!r}")
-    models = data.get("models") or {}
-    if not isinstance(models, dict) or not all(str(m or "").strip() for m in models.values()):
-        fail(f"{path}: models must map a bot to a model name, got {models!r}")
-    efforts = data.get("efforts") or {}
-    if not isinstance(efforts, dict) or not all(e in EFFORTS for e in efforts.values()):
-        fail(f"{path}: efforts must map a bot to one of {', '.join(EFFORTS)}, got {efforts!r}")
-    workers = data.get("workers") or {}
-    if not isinstance(workers, dict) or not all(
-        isinstance(w, dict)
-        and set(w) <= {"model", "effort"}
-        and ("model" not in w or str(w["model"] or "").strip())
-        and w.get("effort", "high") in EFFORTS
-        for w in workers.values()
-    ):
-        fail(f"{path}: workers must map a bot to {{model: <name>, effort: <{'|'.join(EFFORTS)}>}} (both optional), got {workers!r}")
+    for old in ("models", "efforts"):
+        if old in data:
+            fail(f"{path}: `{old}:` is now part of `bots:`, which takes a model and an effort per bot, "
+                 f"like `workers:`. Example: bots: {{dev: {{model: <name>, effort: medium}}}}")
+    for key in ("bots", "workers"):
+        check_settings(path, data, key)
     return data
+
+
+def check_settings(path, data, key):
+    """`key` maps a bot to {model: <name>, effort: <level>}, both optional."""
+    listed = data.get(key) or {}
+    if not isinstance(listed, dict) or not all(
+        isinstance(s, dict)
+        and set(s) <= {"model", "effort"}
+        and ("model" not in s or str(s["model"] or "").strip())
+        and s.get("effort", "high") in EFFORTS
+        for s in listed.values()
+    ):
+        fail(f"{path}: {key} must map a bot to {{model: <name>, effort: <{'|'.join(EFFORTS)}>}} "
+             f"(both optional), got {listed!r}")
 
 
 def bot_name(p, role):
@@ -168,20 +173,19 @@ def main():
         if name.endswith(".yaml"):
             data = yaml.safe_load(text)  # must still parse once filled
             if name == "automations.yaml":
-                models = p.get("models") or {}
-                efforts = p.get("efforts") or {}
+                bots = p.get("bots") or {}
                 with_automation = {a["bot"] for a in data["automations"]}
-                for key, listed in (("models", models), ("efforts", efforts)):
-                    unknown = sorted(set(listed) - with_automation)
-                    if unknown:
-                        fail(f"{project_file}: {key} names {', '.join(unknown)}, which run no automation "
-                             f"(bots with one: {', '.join(sorted(with_automation))})")
+                unknown = sorted(set(bots) - with_automation)
+                if unknown:
+                    fail(f"{project_file}: bots names {', '.join(unknown)}, which run no automation "
+                         f"(bots with one: {', '.join(sorted(with_automation))})")
                 for auto in data["automations"]:
                     if auto["bot"] not in roles:
                         fail(f"automations.yaml: unknown bot {auto['bot']!r}")
-                    auto["model"] = models.get(auto["bot"]) or data["defaults"]["model"]
-                    if auto["bot"] in efforts:  # left out, the agent's own default effort applies
-                        auto["effort"] = efforts[auto["bot"]]
+                    s = bots.get(auto["bot"]) or {}
+                    auto["model"] = s.get("model") or data["defaults"]["model"]
+                    if s.get("effort"):  # left out, the agent's own default effort applies
+                        auto["effort"] = s["effort"]
                     auto["bot"] = bot_name(p, auto["bot"])
                 header = "# Rendered by squad/render.py for " + p["repo"] + ". Edit the kit, not this file.\n"
                 text = header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=200)
