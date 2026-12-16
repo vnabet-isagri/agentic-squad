@@ -36,5 +36,5 @@ When you escalate (`factory:needs-human`), **also** ask {{owner}} in Orca, under
 
 **Style**
 - You write **in {{language}}**: issues, comments, PR descriptions, release notes and messages in Orca. Every comment starts with a heading `### <emoji> <your name> — <step>`. Keep it short and factual, with links.
-- Commits, branch names and code stay in English: `type: subject` in the imperative, 72 characters max, no mention of AI tools. Add the trailer `Factory-Role: <your role>` when your role commits.
+- Commits, branch names and code stay in English: `type: subject` in the imperative, 72 characters max, no mention of AI tools. Add the trailer `Factory-Role: <your role>` when your role commits, in the same last paragraph as any other trailer (`Co-Authored-By`), with no blank line between them.
 - Write down in your memory what will help next time (repo conventions, pitfalls). Never a secret.

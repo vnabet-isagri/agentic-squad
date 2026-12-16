@@ -199,6 +199,12 @@ branch; commit tests src/a.js
 check "blocks tests touching code" "! guard"
 branch; commit spec specs/1-a.md
 check "blocks spec outside the configured folder" "! guard"
+# A trailer in its own paragraph, followed by another one (what an attribution line does).
+split() { mkdir -p "$(dirname "$2")"; echo x >> "$2"; git add -A; git commit -qm "change $2" -m "Factory-Role: $1" -m "Co-Authored-By: A Bot <bot@example.com>"; }
+branch; split spec docs/specs/1-a.md
+check "reads the role when another trailer follows after a blank line" "REF=factory/1-a guard"
+branch; split dev tests/a.test.js
+check "still blocks that role out of its lane" "! REF=factory/1-a guard"
 branch; mkdir -p src; echo y >> src/b.js; git add -A; git commit -qm "human change"
 check "ignores commits without a role" "guard"
 check "allows a roleless code commit on a squad branch" "REF=factory/1-a guard"
