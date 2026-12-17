@@ -19,7 +19,9 @@ from its first release.
 - `install/wsl-setup.sh`: turns on systemd in a WSL2 distro and, unless told otherwise, cuts it off from
   Windows (no `/mnt/c`, no Windows programs).
 - `install/wsl-keepalive.ps1`: a per-user scheduled task that keeps the distro awake, so the squad
-  keeps running when no terminal is open.
+  keeps running when no terminal is open. It runs without any window (Windows Terminal ignores
+  `-WindowStyle Hidden`, and closing its window ended the session), and starts again within a minute
+  if the session died, e.g. after the PC slept.
 - A model and a reasoning effort per bot and per worker, in `.factory/project.yaml`: `bots:` for a
   bot's scheduled runs, `workers:` (and `worker_model:` as their default) for the workers the spec,
   tests, dev and release bots start. All are optional and default to `model` and the agent's default

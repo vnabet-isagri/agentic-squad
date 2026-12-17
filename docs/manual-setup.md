@@ -36,7 +36,7 @@ default), `<repo>` your repo (`owner/name`), `<repo-name>` its name.
 | 3.2 | 🤖 | Send the install scripts: `git archive --format=tar HEAD install \| wsl.exe -d <distro> -u root -- bash -c 'rm -rf /root/squad-install && mkdir -p /root/squad-install && tar -x -C /root/squad-install'` |
 | 3.3 | 🤖 | `wsl.exe -d <distro> -u root -- bash /root/squad-install/install/wsl-setup.sh` turns on systemd and cuts the distro off from Windows. Add `--no-harden` to keep Windows reachable. Then `wsl.exe --terminate <distro>`. |
 | 3.4 | 🤖 | `wsl.exe -d <distro> -u root -- bash -c 'cd /root/squad-install/install && NODE_MAJOR=24 bash bootstrap.sh'` (drop `NODE_MAJOR` if your project doesn't use Node; add `EXTRA_APT="..."` for other tools). It installs the Orca service on `127.0.0.1:6770` and prints "Orca is ready". |
-| 3.5 | 🤖 | Keep the distro awake, or WSL stops it after a minute without a session: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File install/wsl-keepalive.ps1 -Distro <distro>` registers a scheduled task that does it at each logon (undo it with `-Remove`). |
+| 3.5 | 🤖 | Keep the distro awake, or WSL stops it after a minute without a session: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File install/wsl-keepalive.ps1 -Distro <distro>` registers a scheduled task that does it at each logon and again every minute if it stopped, e.g. after a sleep (undo it with `-Remove`). |
 
 ## 4. Pair your Orca with the distro
 

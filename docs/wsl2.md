@@ -51,7 +51,9 @@ does), not through `/mnt/c`. Keep the squad's clones in the distro's own folders
 
 WSL stops a distro that has no open session, after about a minute. The Orca service stops with
 it and the squad no longer answers. `install/wsl-keepalive.ps1` registers a Windows scheduled task,
-for your user and without administrator rights, that opens a session at each logon and starts it now:
+for your user and without administrator rights, that opens a session at each logon and starts it now.
+The session dies when the PC sleeps and wakes, so the task also tries again every minute (nothing
+happens while it runs):
 
 ```sh
 powershell -NoProfile -ExecutionPolicy Bypass -File install\wsl-keepalive.ps1 -Distro agentic-squad
